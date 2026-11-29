@@ -35,7 +35,9 @@ struct StoryFlags {
   bool candySpared = false;
   bool manorDefeated = false;
   bool manorSpared = false;
-  int currentZone = 0;  // 0=CircusTent, 1=Hallway, 2=GloinkLair, 3=AbstractRift, 4=CandyKingdom, 5=MildenhallManor
+  bool spudsysDefeated = false;
+  bool spudsysSpared = false;
+  int currentZone = 0;  // 0=CircusTent..6=SpudsysFastFood
   int popcornCount = 3;
   int pieCount = 2;
 };

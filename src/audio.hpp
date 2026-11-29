@@ -6,7 +6,7 @@
 #include <unordered_map>
 #include <vector>
 
-enum class MusicTrack { None, Title, Overworld, Hallway, Boss, KaufmoBoss, CandyBoss, ManorBoss };
+enum class MusicTrack { None, Title, Overworld, Hallway, Boss, KaufmoBoss, CandyBoss, ManorBoss, SpudsysBoss };
 
 struct SfxVoice {
   float freq;

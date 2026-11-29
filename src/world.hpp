@@ -15,7 +15,8 @@ enum class ZoneId {
   GloinkLair = 2,
   AbstractRift = 3,
   CandyKingdom = 4,
-  MildenhallManor = 5
+  MildenhallManor = 5,
+  SpudsysFastFood = 6
 };
 enum class BossId {
   None = 0,
@@ -23,7 +24,8 @@ enum class BossId {
   KaufmoAbstract = 2,
   Caine = 3,
   Gummigoo = 4,
-  GhostBaron = 5
+  GhostBaron = 5,
+  ManagerGangle = 6
 };
 
 struct Npc {
@@ -63,9 +65,11 @@ class World {
               const PartyState& party, const ParticleSystem& particles,
               int viewW, int viewH) const;
 
-  const Npc* findNearbyNpc(float range = 54.0f) const;
+  const Npc* findNearbyNpc(float range = 58.0f) const;
   bool isDialogueOpen() const { return !dialogueLines_.empty(); }
   bool isTeamMenuOpen() const { return teamMenuOpen_; }
+  bool isPauseMenuOpen() const { return pauseMenuOpen_; }
+  void setPauseMenuOpen(bool open) { pauseMenuOpen_ = open; }
 
   void handleKeyDown(SDL_Scancode key, PartyState& party, ChiptuneAudio& audio,
                      BossId& outStartBoss, bool& outSaveTriggered);
@@ -78,14 +82,15 @@ class World {
   float playerX = 468.0f;
   float playerY = 410.0f;
   bool playerFlipX = false;
+  int playerDir = 0;  // 0=down, 1=up, 2=left, 3=right
   float walkAnim = 0.0f;
   float camX = 0.0f;
   float camY = 0.0f;
   float time = 0.0f;
 
  private:
-  void renderZoneDecor(SDL_Renderer* r, int cx, int cy,
-                       const PartyState& party) const;
+  void renderZoneDecor(SDL_Renderer* r, const SpriteBank& sprites, int cx,
+                       int cy, const PartyState& party) const;
   void renderLightingAndVignette(SDL_Renderer* r, int cx, int cy, int viewW,
                                  int viewH) const;
 
@@ -113,8 +118,9 @@ class World {
   int lastBlipChar_ = -1;
   BossId pendingBoss_ = BossId::None;
 
-  // Team selector overlay in Circus Tent
+  // Overlays
   bool teamMenuOpen_ = false;
+  bool pauseMenuOpen_ = false;
   int teamCursor_ = 0;  // 0=slot1, 1=slot2
   float fadeAlpha_ = 0.0f;
 };

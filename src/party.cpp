@@ -89,6 +89,8 @@ bool PartyState::saveJson(const std::string& path) const {
   out << "  \"candySpared\": " << (flags.candySpared ? 1 : 0) << ",\n";
   out << "  \"manorDefeated\": " << (flags.manorDefeated ? 1 : 0) << ",\n";
   out << "  \"manorSpared\": " << (flags.manorSpared ? 1 : 0) << ",\n";
+  out << "  \"spudsysDefeated\": " << (flags.spudsysDefeated ? 1 : 0) << ",\n";
+  out << "  \"spudsysSpared\": " << (flags.spudsysSpared ? 1 : 0) << ",\n";
   out << "  \"popcornCount\": " << flags.popcornCount << ",\n";
   out << "  \"pieCount\": " << flags.pieCount << ",\n";
   out << "  \"slot1\": " << static_cast<int>(activeSlots_[1]) << ",\n";
@@ -119,7 +121,7 @@ bool PartyState::loadJson(const std::string& path) {
   ss << in.rdbuf();
   std::string data = ss.str();
 
-  flags.currentZone = std::clamp(extractInt(data, "currentZone", 0), 0, 5);
+  flags.currentZone = std::clamp(extractInt(data, "currentZone", 0), 0, 6);
   flags.introSeen = extractInt(data, "introSeen", 0) != 0;
   flags.hallwayPuzzleSolved = extractInt(data, "hallwayPuzzleSolved", 0) != 0;
   flags.gloinkDefeated = extractInt(data, "gloinkDefeated", 0) != 0;
@@ -131,6 +133,8 @@ bool PartyState::loadJson(const std::string& path) {
   flags.candySpared = extractInt(data, "candySpared", 0) != 0;
   flags.manorDefeated = extractInt(data, "manorDefeated", 0) != 0;
   flags.manorSpared = extractInt(data, "manorSpared", 0) != 0;
+  flags.spudsysDefeated = extractInt(data, "spudsysDefeated", 0) != 0;
+  flags.spudsysSpared = extractInt(data, "spudsysSpared", 0) != 0;
   flags.popcornCount = std::max(0, extractInt(data, "popcornCount", 3));
   flags.pieCount = std::max(0, extractInt(data, "pieCount", 2));
 

@@ -44,26 +44,26 @@ void renderTitleScreen(SDL_Renderer* r, const SpriteBank& sprites, float t) {
   SDL_Rect shade{0, 0, kLogicalW, kLogicalH};
   SDL_RenderFillRect(r, &shade);
 
-  Font::drawTextCentered(r, "THE AMAZING DIGITAL CIRCUS", kLogicalW / 2, 34, 3,
+  Font::drawTextCentered(r, "THE AMAZING DIGITAL CIRCUS", kLogicalW / 2, 28, 3,
                          {255, 209, 102, 255});
-  Font::drawTextCentered(r, "8-BIT CHRONICLES : CHAPITRES 1-3", kLogicalW / 2,
-                         68, 2, {255, 93, 143, 255});
+  Font::drawTextCentered(r, "8-BIT CHRONICLES : CHAPITRES 1-4 (HD)", kLogicalW / 2,
+                         62, 2, {255, 93, 143, 255});
 
   const SpriteId cast[] = {SpriteId::Pomni,  SpriteId::Jax,    SpriteId::Ragatha,
-                           SpriteId::Kinger, SpriteId::Gangle, SpriteId::Zooble,
+                           SpriteId::Kinger, SpriteId::Zooble, SpriteId::Gummigoo,
                            SpriteId::Bubble, SpriteId::Caine};
   for (int i = 0; i < 8; ++i) {
     float bob = std::sin(t * 4.5f + i * 0.75f) * 6.0f;
-    sprites.draw(r, cast[i], 64 + i * 68, 134, 3, false, true, bob);
+    sprites.draw(r, cast[i], 48 + i * 72, 162, 3, false, true, bob);
   }
 
   if (static_cast<int>(t * 2.5f) % 2 == 0) {
     Font::drawTextCentered(r, "APPUIE SUR [ENTREE] OU [ESPACE] POUR COMMENCER",
-                           kLogicalW / 2, 248, 2, {255, 255, 255, 255});
+                           kLogicalW / 2, 256, 2, {255, 255, 255, 255});
   }
   Font::drawTextCentered(
-      r, "WASD/FLECHES: DEPLACER | Z: INTERAGIR | T: EQUIPE TRIO | M: SON",
-      kLogicalW / 2, 312, 1, {190, 190, 220, 255});
+      r, "WASD/FLECHES: DEPLACER | Z: AGIR | T: EQUIPE | TAB: QUETES | M: SON",
+      kLogicalW / 2, 316, 1, {210, 215, 240, 255});
 }
 
 void renderCutscene(SDL_Renderer* r, const SpriteBank& sprites, bool ending,
@@ -280,6 +280,32 @@ int main(int argc, char* argv[]) {
     SDL_RenderPresent(renderer);
     saveScreenshot(renderer, captureDir + "/10_trio_battle_baron.bmp");
 
+    // 11. Chapitre 4: Spudsy's Fast-Food Diner with Gummigoo & Manager Gangle
+    world.loadZone(ZoneId::SpudsysFastFood, 460.0f, 340.0f, party, audio);
+    for (int i = 0; i < 40; ++i) world.update(0.016f, emptyKeys, party, particles, audio);
+    world.render(renderer, sprites, party, particles, kLogicalW, kLogicalH);
+    SDL_RenderPresent(renderer);
+    saveScreenshot(renderer, captureDir + "/11_spudsys_fastfood.bmp");
+
+    // 12. Chapitre 4: Deltarune Trio Battle vs Manager Gangle
+    battle.start(BossId::ManagerGangle, party, audio);
+    battle.forceDodgePreview();
+    for (int i = 0; i < 18; ++i) {
+      battle.update(0.016f, emptyKeys, party, audio, particles);
+      particles.update(0.016f);
+    }
+    battle.render(renderer, sprites, party, particles, kLogicalW, kLogicalH);
+    SDL_RenderPresent(renderer);
+    saveScreenshot(renderer, captureDir + "/12_trio_battle_manager_gangle.bmp");
+
+    // 13. Pause / Quest Log Modal
+    world.loadZone(ZoneId::CircusTent, 468.0f, 380.0f, party, audio);
+    for (int i = 0; i < 35; ++i) world.update(0.016f, emptyKeys, party, particles, audio);
+    world.setPauseMenuOpen(true);
+    world.render(renderer, sprites, party, particles, kLogicalW, kLogicalH);
+    SDL_RenderPresent(renderer);
+    saveScreenshot(renderer, captureDir + "/13_pause_quests.bmp");
+
     sprites.shutdown();
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
@@ -381,6 +407,9 @@ int main(int argc, char* argv[]) {
           } else if (battle.bossId() == BossId::GhostBaron) {
             party.flags.manorDefeated = true;
             party.flags.manorSpared = battle.wasSpared();
+          } else if (battle.bossId() == BossId::ManagerGangle) {
+            party.flags.spudsysDefeated = true;
+            party.flags.spudsysSpared = battle.wasSpared();
           }
         }
         party.healAll();
