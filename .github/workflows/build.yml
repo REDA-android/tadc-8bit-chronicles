@@ -1,10 +1,14 @@
-name: Build & Test TADC 8-Bit Chronicles (Linux + Windows)
+name: Build & Release TADC 8-Bit Chronicles (Linux + Windows)
 
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
+
+permissions:
+  contents: write
 
 jobs:
   build-linux:
@@ -21,11 +25,13 @@ jobs:
           cmake --build build -j$(nproc)
       - name: Run Self-Tests
         run: ./build/tadc_rpg --selftest
-      - name: Upload Linux Binary
+      - name: Package Linux Archive
+        run: tar -czf tadc-rpg-linux.tar.gz -C build tadc_rpg
+      - name: Upload Linux Artifact
         uses: actions/upload-artifact@v4
         with:
           name: tadc-rpg-linux
-          path: build/tadc_rpg
+          path: tadc-rpg-linux.tar.gz
 
   build-windows:
     runs-on: windows-latest
@@ -47,15 +53,44 @@ jobs:
         run: |
           cmake -S . -B build -G Ninja
           cmake --build build -j$(nproc)
-          cp /ucrt64/bin/SDL2.dll build/
-          cp /ucrt64/bin/libwinpthread-1.dll build/ || true
+          mkdir -p pkg/tadc-rpg-windows
+          cp build/tadc_rpg.exe pkg/tadc-rpg-windows/
+          cp /ucrt64/bin/SDL2.dll pkg/tadc-rpg-windows/
+          cp /ucrt64/bin/libwinpthread-1.dll pkg/tadc-rpg-windows/ || true
       - name: Run Self-Tests
-        run: ./build/tadc_rpg.exe --selftest
-      - name: Upload Windows Binary + SDL2.dll
+        run: ./pkg/tadc-rpg-windows/tadc_rpg.exe --selftest
+      - name: Package Windows Zip
+        shell: pwsh
+        run: Compress-Archive -Path pkg/tadc-rpg-windows -DestinationPath tadc-rpg-windows.zip -Force
+      - name: Upload Windows Artifact
         uses: actions/upload-artifact@v4
         with:
           name: tadc-rpg-windows
-          path: |
-            build/tadc_rpg.exe
-            build/SDL2.dll
-            build/libwinpthread-1.dll
+          path: tadc-rpg-windows.zip
+
+  publish-release:
+    needs: [build-linux, build-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Create Public GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          gh release create "$TAG" \
+            dist/tadc-rpg-windows/tadc-rpg-windows.zip \
+            dist/tadc-rpg-linux/tadc-rpg-linux.tar.gz \
+            --title "TADC 8-Bit Chronicles ${TAG} (Chapitres 1, 2 & 3)" \
+            --notes "## Téléchargement direct (public, sans connexion GitHub)
+          - **Windows** : télécharge \`tadc-rpg-windows.zip\`, extrais le dossier, puis double-clique sur \`tadc_rpg.exe\`.
+          - **Linux (Ubuntu/Debian)** : télécharge \`tadc-rpg-linux.tar.gz\`, extrais, puis lance \`./tadc_rpg\`.
+
+          ## Contenu inclus (C++20 / SDL2 natif)
+          - **Chapitre 1** : La Faille du Chapiteau (Reine Gloink, Kaufmo Abstrait, Caine).
+          - **Chapitre 2** : Le Royaume de Bonbons (Princesse Loolilalu, Gummigoo boss & 7e héros jouable).
+          - **Chapitre 3** : Le Manoir de Mildenhall (Kinger Lucide, Baron Mildenhall).
+          - **Combat Trio Deltarune** : jauge TP, anneau de Graze, barre de timing critique, 7 pistes chiptune, sauvegarde JSON."
