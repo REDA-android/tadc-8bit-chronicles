@@ -206,23 +206,24 @@ int main(int argc, char* argv[]) {
     SDL_RenderPresent(renderer);
     saveScreenshot(renderer, captureDir + "/01_title.bmp");
 
-    // 2. Acte I: Circus Tent HD-2D with Trio followers
-    world.loadZone(ZoneId::CircusTent, 468.0f, 380.0f, party, audio);
-    for (int i = 0; i < 40; ++i) world.update(0.016f, emptyKeys, party, particles, audio);
+    // 2. Acte I: Circus Tent Unified Pixel-Art Tilemap with Trio followers
+    BossId dummyEnc = BossId::None;
+    world.loadZone(ZoneId::CircusTent, 464.0f, 384.0f, party, audio);
+    for (int i = 0; i < 40; ++i) world.update(0.016f, emptyKeys, party, particles, audio, dummyEnc);
     world.render(renderer, sprites, party, particles, kLogicalW, kLogicalH);
     SDL_RenderPresent(renderer);
     saveScreenshot(renderer, captureDir + "/02_circus_tent.bmp");
 
-    // 3. Acte II: Hallway with bedroom doors, Kaufmo's glitched door & switches
-    world.loadZone(ZoneId::Hallway, 468.0f, 310.0f, party, audio);
-    for (int i = 0; i < 40; ++i) world.update(0.016f, emptyKeys, party, particles, audio);
+    // 3. Acte II: Hallway with bedroom doors, switches & roaming Gloinks
+    world.loadZone(ZoneId::Hallway, 464.0f, 320.0f, party, audio);
+    for (int i = 0; i < 40; ++i) world.update(0.016f, emptyKeys, party, particles, audio, dummyEnc);
     world.render(renderer, sprites, party, particles, kLogicalW, kLogicalH);
     SDL_RenderPresent(renderer);
     saveScreenshot(renderer, captureDir + "/03_hallway.bmp");
 
-    // 4. Acte III: Gloink Lair with Gloink Queen
+    // 4. Acte III: Gloink Lair with Gloink Queen & patrolling Gloinks
     world.loadZone(ZoneId::GloinkLair, 430.0f, 310.0f, party, audio);
-    for (int i = 0; i < 40; ++i) world.update(0.016f, emptyKeys, party, particles, audio);
+    for (int i = 0; i < 40; ++i) world.update(0.016f, emptyKeys, party, particles, audio, dummyEnc);
     world.render(renderer, sprites, party, particles, kLogicalW, kLogicalH);
     SDL_RenderPresent(renderer);
     saveScreenshot(renderer, captureDir + "/04_gloink_lair.bmp");
@@ -244,9 +245,9 @@ int main(int argc, char* argv[]) {
     SDL_RenderPresent(renderer);
     saveScreenshot(renderer, captureDir + "/06_trio_battle_caine.bmp");
 
-    // 7. Chapitre 2: Candy Kingdom Canyon with Princess Loolilalu & Gummigoo
-    world.loadZone(ZoneId::CandyKingdom, 480.0f, 320.0f, party, audio);
-    for (int i = 0; i < 40; ++i) world.update(0.016f, emptyKeys, party, particles, audio);
+    // 7. Chapitre 2: Candy Kingdom Canyon with Syrup River & Bridges
+    world.loadZone(ZoneId::CandyKingdom, 480.0f, 240.0f, party, audio);
+    for (int i = 0; i < 40; ++i) world.update(0.016f, emptyKeys, party, particles, audio, dummyEnc);
     world.render(renderer, sprites, party, particles, kLogicalW, kLogicalH);
     SDL_RenderPresent(renderer);
     saveScreenshot(renderer, captureDir + "/07_candy_kingdom.bmp");
@@ -263,8 +264,8 @@ int main(int argc, char* argv[]) {
     saveScreenshot(renderer, captureDir + "/08_trio_battle_gummigoo.bmp");
 
     // 9. Chapitre 3: Mildenhall Manor with Lucid Kinger & Ghost Baron
-    world.loadZone(ZoneId::MildenhallManor, 468.0f, 340.0f, party, audio);
-    for (int i = 0; i < 40; ++i) world.update(0.016f, emptyKeys, party, particles, audio);
+    world.loadZone(ZoneId::MildenhallManor, 464.0f, 340.0f, party, audio);
+    for (int i = 0; i < 40; ++i) world.update(0.016f, emptyKeys, party, particles, audio, dummyEnc);
     world.render(renderer, sprites, party, particles, kLogicalW, kLogicalH);
     SDL_RenderPresent(renderer);
     saveScreenshot(renderer, captureDir + "/09_mildenhall_manor.bmp");
@@ -280,9 +281,9 @@ int main(int argc, char* argv[]) {
     SDL_RenderPresent(renderer);
     saveScreenshot(renderer, captureDir + "/10_trio_battle_baron.bmp");
 
-    // 11. Chapitre 4: Spudsy's Fast-Food Diner with Gummigoo & Manager Gangle
-    world.loadZone(ZoneId::SpudsysFastFood, 460.0f, 340.0f, party, audio);
-    for (int i = 0; i < 40; ++i) world.update(0.016f, emptyKeys, party, particles, audio);
+    // 11. Chapitre 4: Spudsy's Fast-Food Diner with Solid Counters & Booths
+    world.loadZone(ZoneId::SpudsysFastFood, 448.0f, 320.0f, party, audio);
+    for (int i = 0; i < 40; ++i) world.update(0.016f, emptyKeys, party, particles, audio, dummyEnc);
     world.render(renderer, sprites, party, particles, kLogicalW, kLogicalH);
     SDL_RenderPresent(renderer);
     saveScreenshot(renderer, captureDir + "/11_spudsys_fastfood.bmp");
@@ -299,8 +300,8 @@ int main(int argc, char* argv[]) {
     saveScreenshot(renderer, captureDir + "/12_trio_battle_manager_gangle.bmp");
 
     // 13. Pause / Quest Log Modal
-    world.loadZone(ZoneId::CircusTent, 468.0f, 380.0f, party, audio);
-    for (int i = 0; i < 35; ++i) world.update(0.016f, emptyKeys, party, particles, audio);
+    world.loadZone(ZoneId::CircusTent, 464.0f, 384.0f, party, audio);
+    for (int i = 0; i < 35; ++i) world.update(0.016f, emptyKeys, party, particles, audio, dummyEnc);
     world.setPauseMenuOpen(true);
     world.render(renderer, sprites, party, particles, kLogicalW, kLogicalH);
     SDL_RenderPresent(renderer);
@@ -353,7 +354,7 @@ int main(int argc, char* argv[]) {
           if (sc == SDL_SCANCODE_RETURN || sc == SDL_SCANCODE_SPACE ||
               sc == SDL_SCANCODE_Z) {
             mode = ScreenMode::Overworld;
-            world.loadZone(ZoneId::CircusTent, 468.0f, 380.0f, party, audio);
+            world.loadZone(ZoneId::CircusTent, 464.0f, 384.0f, party, audio);
             audio.playConfirm();
           }
         } else if (mode == ScreenMode::Overworld) {
@@ -381,12 +382,19 @@ int main(int argc, char* argv[]) {
     } else if (mode == ScreenMode::EndingCutscene) {
       renderCutscene(renderer, sprites, true, sceneTime);
     } else if (mode == ScreenMode::Overworld) {
-      world.update(dt, keys, party, particles, audio);
-      world.render(renderer, sprites, party, particles, kLogicalW, kLogicalH);
+      BossId enc = BossId::None;
+      world.update(dt, keys, party, particles, audio, enc);
+      if (enc != BossId::None) {
+        mode = ScreenMode::Battle;
+        battle.start(enc, party, audio);
+      } else {
+        world.render(renderer, sprites, party, particles, kLogicalW, kLogicalH);
+      }
     } else if (mode == ScreenMode::Battle) {
       battle.update(dt, keys, party, audio, particles);
       battle.render(renderer, sprites, party, particles, kLogicalW, kLogicalH);
       if (battle.isFinished()) {
+        bool wasMob = (battle.bossId() == BossId::GloinkMob);
         if (battle.wasVictory()) {
           if (battle.bossId() == BossId::GloinkQueen) {
             party.flags.gloinkDefeated = true;
@@ -415,8 +423,13 @@ int main(int argc, char* argv[]) {
         party.healAll();
         party.saveJson(kSavePath);
         mode = ScreenMode::Overworld;
-        world.loadZone(world.currentZone(), world.playerX, world.playerY, party,
-                       audio);
+        if (wasMob) {
+          world.clearActiveEnemyCooldown();
+          audio.setTrack(MusicTrack::Overworld);
+        } else {
+          world.loadZone(world.currentZone(), world.playerX, world.playerY, party,
+                         audio);
+        }
       }
     }
 

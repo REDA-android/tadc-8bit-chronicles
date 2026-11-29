@@ -386,8 +386,8 @@ void SpriteBank::init(SDL_Renderer* renderer) {
 
   IMG_Init(IMG_INIT_PNG);
 
-  // Override / register authentic Gatekid3 pixel-art PNG sprites
-  auto loadCharSprite = [&](SpriteId id, const char* path, float hFactor) {
+  // Load ALL 20 unified Deltarune/Gatekid3 pixel-art PNG sprites (100% consistent pixel density!)
+  auto loadPixelSprite = [&](SpriteId id, const char* path) {
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
     SDL_Texture* t = IMG_LoadTexture(renderer, path);
     if (!t) return;
@@ -398,20 +398,34 @@ void SpriteBank::init(SDL_Renderer* renderer) {
     if (it != textures_.end() && it->second.tex) {
       SDL_DestroyTexture(it->second.tex);
     }
-    textures_[static_cast<int>(id)] = {t, tw, th, true, hFactor};
+    textures_[static_cast<int>(id)] = {t, tw, th, true};
   };
 
-  loadCharSprite(SpriteId::Pomni, "assets/sprites/pomni.png", 1.15f);
-  loadCharSprite(SpriteId::Jax, "assets/sprites/jax.png", 1.50f);
-  loadCharSprite(SpriteId::Ragatha, "assets/sprites/ragatha.png", 1.38f);
-  loadCharSprite(SpriteId::Kinger, "assets/sprites/kinger.png", 1.55f);
-  loadCharSprite(SpriteId::KingerLucid, "assets/sprites/kinger_lucid.png", 1.55f);
-  loadCharSprite(SpriteId::Zooble, "assets/sprites/zooble.png", 1.40f);
-  loadCharSprite(SpriteId::Caine, "assets/sprites/caine.png", 1.42f);
-  loadCharSprite(SpriteId::Bubble, "assets/sprites/bubble.png", 0.95f);
-  loadCharSprite(SpriteId::KaufmoAbstract, "assets/sprites/kaufmo_abstract.png", 1.80f);
-  loadCharSprite(SpriteId::Gummigoo, "assets/sprites/gummigoo.png", 1.42f);
-  loadCharSprite(SpriteId::DisappearingGuy, "assets/sprites/disappearing_guy.png", 1.40f);
+  loadPixelSprite(SpriteId::Pomni, "assets/sprites/pomni.png");
+  loadPixelSprite(SpriteId::Jax, "assets/sprites/jax.png");
+  loadPixelSprite(SpriteId::Ragatha, "assets/sprites/ragatha.png");
+  loadPixelSprite(SpriteId::Kinger, "assets/sprites/kinger.png");
+  loadPixelSprite(SpriteId::KingerLucid, "assets/sprites/kinger_lucid.png");
+  loadPixelSprite(SpriteId::Gangle, "assets/sprites/gangle.png");
+  loadPixelSprite(SpriteId::ManagerGangle, "assets/sprites/manager_gangle.png");
+  loadPixelSprite(SpriteId::Zooble, "assets/sprites/zooble.png");
+  loadPixelSprite(SpriteId::Caine, "assets/sprites/caine.png");
+  loadPixelSprite(SpriteId::Bubble, "assets/sprites/bubble.png");
+  loadPixelSprite(SpriteId::GloinkQueen, "assets/sprites/gloink_queen.png");
+  loadPixelSprite(SpriteId::GloinkEnemy, "assets/sprites/gloink_enemy.png");
+  loadPixelSprite(SpriteId::KaufmoAbstract, "assets/sprites/kaufmo_abstract.png");
+  loadPixelSprite(SpriteId::Gummigoo, "assets/sprites/gummigoo.png");
+  loadPixelSprite(SpriteId::Loolilalu, "assets/sprites/loolilalu.png");
+  loadPixelSprite(SpriteId::GhostBaron, "assets/sprites/ghost_baron.png");
+  loadPixelSprite(SpriteId::DisappearingGuy, "assets/sprites/disappearing_guy.png");
+  loadPixelSprite(SpriteId::ChestClosed, "assets/sprites/chest_closed.png");
+  loadPixelSprite(SpriteId::ChestOpen, "assets/sprites/chest_open.png");
+  loadPixelSprite(SpriteId::SaveStar, "assets/sprites/save_star.png");
+
+  // Load unified 32x32 pixel-art tileset
+  SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
+  tileset_ = IMG_LoadTexture(renderer, "assets/tiles/tileset.png");
+  if (tileset_) SDL_SetTextureBlendMode(tileset_, SDL_BLENDMODE_BLEND);
 
   auto loadBg = [&](BackdropId id, const char* path) {
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
@@ -441,6 +455,17 @@ void SpriteBank::shutdown() {
     if (tex) SDL_DestroyTexture(tex);
   }
   backdrops_.clear();
+  if (tileset_) {
+    SDL_DestroyTexture(tileset_);
+    tileset_ = nullptr;
+  }
+}
+
+void SpriteBank::drawTile(SDL_Renderer* r, int tileId, int x, int y) const {
+  if (!tileset_ || tileId < 0) return;
+  SDL_Rect src{(tileId % 16) * 32, (tileId / 16) * 32, 32, 32};
+  SDL_Rect dst{x, y, 32, 32};
+  SDL_RenderCopy(r, tileset_, &src, &dst);
 }
 
 void SpriteBank::drawBackdrop(SDL_Renderer* r, BackdropId id, int viewW,
@@ -463,10 +488,11 @@ void SpriteBank::draw(SDL_Renderer* r, SpriteId id, int x, int y, int scale,
   const Entry& e = it->second;
 
   int w, h, drawX, drawY;
-  if (e.isHiRes) {
-    h = std::max(8, static_cast<int>(18.0f * scale * e.heightFactor));
-    w = std::max(8, static_cast<int>(static_cast<float>(h) * e.w / std::max(1, e.h)));
-    // Center horizontally on logical 16*scale cell, anchor feet to bottom of cell
+  if (e.isUnifiedPng) {
+    // scale==2 -> exact 1:1 native pixel density matching the 32x32 tileset!
+    float mult = scale * 0.5f;
+    w = std::max(8, static_cast<int>(e.w * mult));
+    h = std::max(8, static_cast<int>(e.h * mult));
     int cell = 16 * scale;
     drawX = x + (cell - w) / 2;
     drawY = y + cell - h;
@@ -479,7 +505,7 @@ void SpriteBank::draw(SDL_Renderer* r, SpriteId id, int x, int y, int scale,
 
   if (shadow) {
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(r, 8, 4, 16, 135);
+    SDL_SetRenderDrawColor(r, 10, 6, 20, 130);
     int shW = std::max(10, static_cast<int>(w * 0.72f));
     int shH = std::max(4, scale * 3);
     SDL_Rect sh{drawX + (w - shW) / 2, drawY + h - shH / 2, shW, shH};
@@ -498,9 +524,10 @@ void SpriteBank::drawGlitched(SDL_Renderer* r, SpriteId id, int x, int y,
   const Entry& e = it->second;
 
   int w, h, drawX, drawY;
-  if (e.isHiRes) {
-    h = std::max(8, static_cast<int>(18.0f * scale * e.heightFactor));
-    w = std::max(8, static_cast<int>(static_cast<float>(h) * e.w / std::max(1, e.h)));
+  if (e.isUnifiedPng) {
+    float mult = scale * 0.5f;
+    w = std::max(8, static_cast<int>(e.w * mult));
+    h = std::max(8, static_cast<int>(e.h * mult));
     int cell = 16 * scale;
     drawX = x + (cell - w) / 2;
     drawY = y + cell - h;

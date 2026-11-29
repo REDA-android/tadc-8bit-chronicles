@@ -43,10 +43,16 @@ void Battle::start(BossId boss, PartyState& party, ChiptuneAudio& audio) {
     audio.setTrack(MusicTrack::ManorBoss);
   } else if (boss == BossId::ManagerGangle) {
     bossName_ = "MANAGER GANGLE (CH.4 SPUDSY'S)";
-    bossSprite_ = SpriteId::Gangle;
+    bossSprite_ = SpriteId::ManagerGangle;
     enemyMaxHp_ = 230;
     message_ = "* MANAGER GANGLE AJUSTE SON MASQUE DE PLASTIQUE ! SERVICE EXPRESS !";
     audio.setTrack(MusicTrack::SpudsysBoss);
+  } else if (boss == BossId::GloinkMob) {
+    bossName_ = "GLOINK SAUVAGE (ENNEMI)";
+    bossSprite_ = SpriteId::GloinkEnemy;
+    enemyMaxHp_ = 95;
+    message_ = "* UN GLOINK SAUVAGE TE BARRE LA ROUTE ! ELIMINE-LE OU EPARGNE-LE !";
+    audio.setTrack(MusicTrack::Boss);
   } else {
     bossName_ = "CAINE (BOSS SECRET)";
     bossSprite_ = SpriteId::Caine;
@@ -535,24 +541,27 @@ void Battle::render(SDL_Renderer* r, const SpriteBank& sprites,
   int shakeX = (shakeTimer_ > 0.0f) ? ((std::rand() % 9) - 4) : 0;
   int shakeY = (shakeTimer_ > 0.0f) ? ((std::rand() % 9) - 4) : 0;
 
-  // Animated background grid + HD pixel-art boss backdrop
-  SDL_SetRenderDrawColor(r, bossGlitched_ ? 12 : 9, 4, bossGlitched_ ? 24 : 18, 255);
-  SDL_RenderClear(r);
+  // Pure Deltarune-style animated neon pixel-art battle backdrop (100% cohesive with pixel sprites!)
+  SDL_Color bgCol = {10, 6, 22, 255};
+  SDL_Color gridCol = {62, 28, 98, 130};
   if (boss_ == BossId::KaufmoAbstract) {
-    sprites.drawBackdrop(r, BackdropId::AbstractRift, viewW, viewH, 130);
+    bgCol = {14, 4, 24, 255};
+    gridCol = {140, 20, 120, 140};
   } else if (boss_ == BossId::Gummigoo) {
-    sprites.drawBackdrop(r, BackdropId::CandyCanyon, viewW, viewH, 125);
+    bgCol = {36, 18, 28, 255};
+    gridCol = {210, 110, 145, 110};
   } else if (boss_ == BossId::GhostBaron) {
-    sprites.drawBackdrop(r, BackdropId::MildenhallManor, viewW, viewH, 140);
+    bgCol = {8, 12, 26, 255};
+    gridCol = {48, 135, 195, 125};
   } else if (boss_ == BossId::ManagerGangle) {
-    sprites.drawBackdrop(r, BackdropId::SpudsysFastFood, viewW, viewH, 145);
-  } else {
-    sprites.drawBackdrop(r, BackdropId::TitleCircus, viewW, viewH, 110);
+    bgCol = {28, 10, 20, 255};
+    gridCol = {225, 155, 55, 120};
   }
+  SDL_SetRenderDrawColor(r, bgCol.r, bgCol.g, bgCol.b, 255);
+  SDL_RenderClear(r);
   SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-  SDL_SetRenderDrawColor(r, bossGlitched_ ? 64 : 42, bossGlitched_ ? 12 : 18,
-                         bossGlitched_ ? 92 : 68, 95);
-  int offset = static_cast<int>(time_ * (bossGlitched_ ? 36.0f : 24.0f)) % 32;
+  SDL_SetRenderDrawColor(r, gridCol.r, gridCol.g, gridCol.b, gridCol.a);
+  int offset = static_cast<int>(time_ * (bossGlitched_ ? 36.0f : 22.0f)) % 32;
   for (int x = -32; x < viewW + 32; x += 32) {
     SDL_RenderDrawLine(r, x + offset, 0, x + offset, viewH);
   }
