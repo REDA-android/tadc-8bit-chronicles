@@ -506,11 +506,21 @@ void Battle::render(SDL_Renderer* r, const SpriteBank& sprites,
   int shakeX = (shakeTimer_ > 0.0f) ? ((std::rand() % 9) - 4) : 0;
   int shakeY = (shakeTimer_ > 0.0f) ? ((std::rand() % 9) - 4) : 0;
 
-  // Animated background grid (chromatic glitch tint for Kaufmo Abstract)
+  // Animated background grid + HD pixel-art boss backdrop
   SDL_SetRenderDrawColor(r, bossGlitched_ ? 12 : 9, 4, bossGlitched_ ? 24 : 18, 255);
   SDL_RenderClear(r);
+  if (boss_ == BossId::KaufmoAbstract) {
+    sprites.drawBackdrop(r, BackdropId::AbstractRift, viewW, viewH, 130);
+  } else if (boss_ == BossId::Gummigoo) {
+    sprites.drawBackdrop(r, BackdropId::CandyCanyon, viewW, viewH, 125);
+  } else if (boss_ == BossId::GhostBaron) {
+    sprites.drawBackdrop(r, BackdropId::MildenhallManor, viewW, viewH, 140);
+  } else {
+    sprites.drawBackdrop(r, BackdropId::TitleCircus, viewW, viewH, 110);
+  }
+  SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
   SDL_SetRenderDrawColor(r, bossGlitched_ ? 64 : 42, bossGlitched_ ? 12 : 18,
-                         bossGlitched_ ? 92 : 68, 255);
+                         bossGlitched_ ? 92 : 68, 95);
   int offset = static_cast<int>(time_ * (bossGlitched_ ? 36.0f : 24.0f)) % 32;
   for (int x = -32; x < viewW + 32; x += 32) {
     SDL_RenderDrawLine(r, x + offset, 0, x + offset, viewH);

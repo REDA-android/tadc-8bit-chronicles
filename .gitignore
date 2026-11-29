@@ -1,5 +1,6 @@
 build/
 screenshots/
+assets/music/
 savegame.json
 *.bmp
 *.o

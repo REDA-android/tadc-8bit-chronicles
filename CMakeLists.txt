@@ -6,6 +6,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(SDL2 REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(SDL2_IMAGE REQUIRED SDL2_image)
+pkg_check_modules(SDL2_MIXER REQUIRED SDL2_mixer)
 
 add_executable(tadc_rpg
   src/main.cpp
@@ -17,8 +20,18 @@ add_executable(tadc_rpg
   src/battle.cpp
 )
 
-target_include_directories(tadc_rpg PRIVATE ${SDL2_INCLUDE_DIRS} src)
-target_link_libraries(tadc_rpg PRIVATE ${SDL2_LIBRARIES} m)
+target_include_directories(tadc_rpg PRIVATE
+  ${SDL2_INCLUDE_DIRS}
+  ${SDL2_IMAGE_INCLUDE_DIRS}
+  ${SDL2_MIXER_INCLUDE_DIRS}
+  src
+)
+target_link_libraries(tadc_rpg PRIVATE
+  ${SDL2_LIBRARIES}
+  ${SDL2_IMAGE_LIBRARIES}
+  ${SDL2_MIXER_LIBRARIES}
+  m
+)
 target_compile_options(tadc_rpg PRIVATE -O2 -Wall -Wextra)
 if(MINGW)
   target_link_options(tadc_rpg PRIVATE -static-libgcc -static-libstdc++ -mwindows)

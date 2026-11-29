@@ -1,4 +1,5 @@
 #include "sprites.hpp"
+#include <SDL2/SDL_image.h>
 #include <cmath>
 #include <cstdlib>
 #include <vector>
@@ -382,6 +383,21 @@ void SpriteBank::init(SDL_Renderer* renderer) {
     e.tex = bakeSprite(renderer, def, e.w, e.h);
     textures_[static_cast<int>(def.id)] = e;
   }
+
+  IMG_Init(IMG_INIT_PNG);
+  auto loadBg = [&](BackdropId id, const char* path) {
+    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
+    SDL_Texture* t = IMG_LoadTexture(renderer, path);
+    if (t) {
+      SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+      backdrops_[static_cast<int>(id)] = t;
+    }
+    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
+  };
+  loadBg(BackdropId::TitleCircus, "assets/art/title_circus.png");
+  loadBg(BackdropId::CandyCanyon, "assets/art/candy_canyon.png");
+  loadBg(BackdropId::MildenhallManor, "assets/art/mildenhall_manor.png");
+  loadBg(BackdropId::AbstractRift, "assets/art/abstract_rift.png");
 }
 
 void SpriteBank::shutdown() {
@@ -389,6 +405,19 @@ void SpriteBank::shutdown() {
     if (e.tex) SDL_DestroyTexture(e.tex);
   }
   textures_.clear();
+  for (auto& [_, tex] : backdrops_) {
+    if (tex) SDL_DestroyTexture(tex);
+  }
+  backdrops_.clear();
+}
+
+void SpriteBank::drawBackdrop(SDL_Renderer* r, BackdropId id, int viewW,
+                              int viewH, Uint8 alpha) const {
+  auto it = backdrops_.find(static_cast<int>(id));
+  if (it == backdrops_.end() || !it->second) return;
+  SDL_SetTextureAlphaMod(it->second, alpha);
+  SDL_Rect dst{0, 0, viewW, viewH};
+  SDL_RenderCopy(r, it->second, nullptr, &dst);
 }
 
 void SpriteBank::draw(SDL_Renderer* r, SpriteId id, int x, int y, int scale,
