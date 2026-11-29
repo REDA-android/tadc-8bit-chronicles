@@ -41,6 +41,12 @@ void Battle::start(BossId boss, PartyState& party, ChiptuneAudio& audio) {
     enemyMaxHp_ = 240;
     message_ = "* UN FRISSON GLACIAL TRAVERSE LE MANOIR ! LE BARON MILDENHALL APPARAIT !";
     audio.setTrack(MusicTrack::ManorBoss);
+  } else if (boss == BossId::ManagerGangle) {
+    bossName_ = "MANAGER GANGLE (CH.4 SPUDSY'S)";
+    bossSprite_ = SpriteId::Gangle;
+    enemyMaxHp_ = 230;
+    message_ = "* MANAGER GANGLE AJUSTE SON MASQUE DE PLASTIQUE ! SERVICE EXPRESS !";
+    audio.setTrack(MusicTrack::SpudsysBoss);
   } else {
     bossName_ = "CAINE (BOSS SECRET)";
     bossSprite_ = SpriteId::Caine;
@@ -297,6 +303,29 @@ void Battle::startDodgeWave() {
       b.bounces = true;
       bullets_.push_back(b);
     }
+  } else if (boss_ == BossId::ManagerGangle) {
+    // Manager Gangle: flying burgers (amber), golden fries (yellow), order tickets (white)
+    const SDL_Color fCols[3] = {{230, 126, 34, 255}, {255, 214, 70, 255}, {245, 245, 255, 255}};
+    for (int i = 0; i < 15; ++i) {
+      Bullet b;
+      bool fromTop = (i % 3 != 0);
+      if (fromTop) {
+        b.x = kBoxX + 12.0f + static_cast<float>((i * 29) % (kBoxW - 24));
+        b.y = kBoxY + 6.0f;
+        b.vx = std::sin(i * 1.4f + pattern) * 48.0f * spdMult;
+        b.vy = (64.0f + (i % 3) * 18.0f) * spdMult;
+      } else {
+        bool left = (i % 2 == 0);
+        b.x = left ? (kBoxX + 6.0f) : (kBoxX + kBoxW - 14.0f);
+        b.y = kBoxY + 14.0f + static_cast<float>((i * 19) % (kBoxH - 28));
+        b.vx = (left ? 86.0f : -86.0f) * spdMult;
+        b.vy = ((i % 2 == 0) ? 18.0f : -18.0f) * spdMult;
+      }
+      b.size = (i % 3 == 0) ? 9.0f : 7.0f;
+      b.color = fCols[i % 3];
+      b.bounces = true;
+      bullets_.push_back(b);
+    }
   } else if (boss_ == BossId::GloinkQueen) {
     // Gloink Queen: bouncy colorful geometric Gloinks
     for (int i = 0; i < 12; ++i) {
@@ -515,6 +544,8 @@ void Battle::render(SDL_Renderer* r, const SpriteBank& sprites,
     sprites.drawBackdrop(r, BackdropId::CandyCanyon, viewW, viewH, 125);
   } else if (boss_ == BossId::GhostBaron) {
     sprites.drawBackdrop(r, BackdropId::MildenhallManor, viewW, viewH, 140);
+  } else if (boss_ == BossId::ManagerGangle) {
+    sprites.drawBackdrop(r, BackdropId::SpudsysFastFood, viewW, viewH, 145);
   } else {
     sprites.drawBackdrop(r, BackdropId::TitleCircus, viewW, viewH, 110);
   }
@@ -543,13 +574,15 @@ void Battle::render(SDL_Renderer* r, const SpriteBank& sprites,
   Font::drawTextCentered(r, std::to_string(tp_) + "%", 29, 226, 1, {255, 255, 255, 255});
 
   // Boss Sprite (glitched for Kaufmo Abstract!)
-  float bossBob = std::sin(time_ * 4.0f) * 5.0f;
+  float bossBob = std::sin(time_ * 4.0f) * 4.0f;
+  int bossScale = (boss_ == BossId::KaufmoAbstract) ? 3 : 4;
+  int bossY = (boss_ == BossId::KaufmoAbstract) ? 62 : 44;
   if (enemyFlash_ <= 0.0f || static_cast<int>(time_ * 30.0f) % 2 == 0) {
     if (bossGlitched_) {
-      sprites.drawGlitched(r, bossSprite_, 280 + shakeX,
-                           static_cast<int>(20 + bossBob) + shakeY, 5, time_, 1.5f);
+      sprites.drawGlitched(r, bossSprite_, 288 + shakeX,
+                           static_cast<int>(bossY + bossBob) + shakeY, bossScale, time_, 1.4f);
     } else {
-      sprites.draw(r, bossSprite_, 280 + shakeX, 20 + shakeY, 5, false, false, bossBob);
+      sprites.draw(r, bossSprite_, 288 + shakeX, bossY + shakeY, bossScale, false, false, bossBob);
     }
   }
 

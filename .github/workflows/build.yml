@@ -25,9 +25,10 @@ jobs:
           cmake --build build -j$(nproc)
       - name: Generate 44.1kHz Stereo WAV Soundtrack & Package Linux
         run: |
-          mkdir -p pkg/tadc-rpg-linux/assets/art pkg/tadc-rpg-linux/assets/music
+          mkdir -p pkg/tadc-rpg-linux/assets/art pkg/tadc-rpg-linux/assets/sprites pkg/tadc-rpg-linux/assets/music
           cp build/tadc_rpg pkg/tadc-rpg-linux/
           cp -r assets/art/* pkg/tadc-rpg-linux/assets/art/
+          cp -r assets/sprites/* pkg/tadc-rpg-linux/assets/sprites/
           python3 tools/generate_soundtrack.py pkg/tadc-rpg-linux/assets/music
           (cd pkg/tadc-rpg-linux && ./tadc_rpg --selftest)
           tar -czf tadc-rpg-linux.tar.gz -C pkg tadc-rpg-linux
@@ -62,9 +63,10 @@ jobs:
         run: |
           cmake -S . -B build -G Ninja
           cmake --build build -j$(nproc)
-          mkdir -p pkg/tadc-rpg-windows/assets/art pkg/tadc-rpg-windows/assets/music
+          mkdir -p pkg/tadc-rpg-windows/assets/art pkg/tadc-rpg-windows/assets/sprites pkg/tadc-rpg-windows/assets/music
           cp build/tadc_rpg.exe pkg/tadc-rpg-windows/
           cp -r assets/art/* pkg/tadc-rpg-windows/assets/art/
+          cp -r assets/sprites/* pkg/tadc-rpg-windows/assets/sprites/
           python3 tools/generate_soundtrack.py pkg/tadc-rpg-windows/assets/music
 
           # Copy SDL2, SDL3 (sdl2-compat), SDL2_image, SDL2_mixer and ALL transitive UCRT64 DLLs
@@ -115,12 +117,13 @@ jobs:
             dist/tadc-rpg-windows/tadc-rpg-windows.zip \
             dist/tadc-rpg-linux/tadc-rpg-linux.tar.gz \
             -R "$GITHUB_REPOSITORY" \
-            --title "TADC 8-Bit Chronicles ${TAG} — Édition Complète HD (Chapitres 1, 2 & 3)" \
+            --title "TADC 8-Bit Chronicles ${TAG} — Refonte Visuelle HD-2D & Chapitre 4 (Spudsy's)" \
             --notes "## Téléchargement direct (public, sans connexion GitHub)
-          - **Windows (Édition Complète ~55 Mo)** : télécharge \`tadc-rpg-windows.zip\`, extrais le dossier, puis double-clique sur \`tadc_rpg.exe\`. Toutes les DLLs (\`SDL2\`, \`SDL3\`, \`SDL2_image\`, \`SDL2_mixer\` + dépendances) et tous les assets HD sont inclus et testés en environnement Windows isolé.
+          - **Windows (Édition Complète ~90 Mo)** : télécharge \`tadc-rpg-windows.zip\`, extrais le dossier, puis double-clique sur \`tadc_rpg.exe\`. Toutes les DLLs (\`SDL2\`, \`SDL3\`, \`SDL2_image\`, \`SDL2_mixer\` + dépendances) et tous les assets HD sont inclus et testés en environnement Windows isolé.
           - **Linux (Ubuntu/Debian)** : télécharge \`tadc-rpg-linux.tar.gz\`, extrais, puis lance \`./tadc_rpg\`.
 
-          ## Nouveautés v1.1.0
-          - **Librairies natives ajoutées** : \`SDL2_image\` (décors HD 1280×720 PNG) + \`SDL2_mixer\` (bande-son stéréo 44.1 kHz WAV multi-instruments, 6 thèmes complets).
-          - **Correctif Windows garanti** : toutes les DLLs transitives incluses + test CI sans MSYS2 dans le PATH (\`--selftest-sdl\`).
-          - **Chapitres 1, 2 & 3 complets** : 6 zones, 7 héros jouables, 5 boss (Reine Gloink, Kaufmo Abstrait, Caine, Gummigoo, Baron Mildenhall)."
+          ## Refonte Visuelle & Nouveautés ${TAG}
+          - **Vrais Sprites Personnages Pixel-Art intégrés en PNG transparents** : Pomni, Jax, Ragatha, Kinger, Kinger Lucide (lumineux), Zooble, Caine, Bubble, Kaufmo Abstrait, Gummigoo et l'Homme Qui Disparaît !
+          - **7 Cartes HD-2D Illustrées en Plein Écran** : fini les damiers violets vides — Chapiteau Principal, Couloir des Chambres, Antre des Gloinks, Faille Abstraite, Royaume de Bonbons, Manoir Mildenhall et Spudsy's Fast-Food ont chacun leur décor HD-2D complet !
+          - **Chapitre 4 : Spudsy's Fast-Food** : nouvelle zone diner rétro, boss **Manager Gangle** (pattern burgers/frites/tickets) + piste audio stéréo 44.1 kHz \`spudsys_rush.wav\`.
+          - **Interface corrigée + Journal des Quêtes \`[TAB]\` / \`[ESC]\`** : fin des textes tronqués ou qui se chevauchent, étiquettes lisibles sous les personnages."

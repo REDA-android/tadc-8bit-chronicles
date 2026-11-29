@@ -385,6 +385,34 @@ void SpriteBank::init(SDL_Renderer* renderer) {
   }
 
   IMG_Init(IMG_INIT_PNG);
+
+  // Override / register authentic Gatekid3 pixel-art PNG sprites
+  auto loadCharSprite = [&](SpriteId id, const char* path, float hFactor) {
+    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
+    SDL_Texture* t = IMG_LoadTexture(renderer, path);
+    if (!t) return;
+    SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+    int tw = 0, th = 0;
+    SDL_QueryTexture(t, nullptr, nullptr, &tw, &th);
+    auto it = textures_.find(static_cast<int>(id));
+    if (it != textures_.end() && it->second.tex) {
+      SDL_DestroyTexture(it->second.tex);
+    }
+    textures_[static_cast<int>(id)] = {t, tw, th, true, hFactor};
+  };
+
+  loadCharSprite(SpriteId::Pomni, "assets/sprites/pomni.png", 1.15f);
+  loadCharSprite(SpriteId::Jax, "assets/sprites/jax.png", 1.50f);
+  loadCharSprite(SpriteId::Ragatha, "assets/sprites/ragatha.png", 1.38f);
+  loadCharSprite(SpriteId::Kinger, "assets/sprites/kinger.png", 1.55f);
+  loadCharSprite(SpriteId::KingerLucid, "assets/sprites/kinger_lucid.png", 1.55f);
+  loadCharSprite(SpriteId::Zooble, "assets/sprites/zooble.png", 1.40f);
+  loadCharSprite(SpriteId::Caine, "assets/sprites/caine.png", 1.42f);
+  loadCharSprite(SpriteId::Bubble, "assets/sprites/bubble.png", 0.95f);
+  loadCharSprite(SpriteId::KaufmoAbstract, "assets/sprites/kaufmo_abstract.png", 1.80f);
+  loadCharSprite(SpriteId::Gummigoo, "assets/sprites/gummigoo.png", 1.42f);
+  loadCharSprite(SpriteId::DisappearingGuy, "assets/sprites/disappearing_guy.png", 1.40f);
+
   auto loadBg = [&](BackdropId id, const char* path) {
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
     SDL_Texture* t = IMG_LoadTexture(renderer, path);
@@ -395,9 +423,13 @@ void SpriteBank::init(SDL_Renderer* renderer) {
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
   };
   loadBg(BackdropId::TitleCircus, "assets/art/title_circus.png");
+  loadBg(BackdropId::CircusTent, "assets/art/circus_tent.png");
+  loadBg(BackdropId::HallwayMap, "assets/art/hallway_map.png");
+  loadBg(BackdropId::GloinkLair, "assets/art/gloink_lair.png");
   loadBg(BackdropId::CandyCanyon, "assets/art/candy_canyon.png");
   loadBg(BackdropId::MildenhallManor, "assets/art/mildenhall_manor.png");
   loadBg(BackdropId::AbstractRift, "assets/art/abstract_rift.png");
+  loadBg(BackdropId::SpudsysFastFood, "assets/art/spudsys_diner.png");
 }
 
 void SpriteBank::shutdown() {
@@ -413,10 +445,14 @@ void SpriteBank::shutdown() {
 
 void SpriteBank::drawBackdrop(SDL_Renderer* r, BackdropId id, int viewW,
                               int viewH, Uint8 alpha) const {
+  drawBackdropRect(r, id, SDL_Rect{0, 0, viewW, viewH}, alpha);
+}
+
+void SpriteBank::drawBackdropRect(SDL_Renderer* r, BackdropId id, SDL_Rect dst,
+                                  Uint8 alpha) const {
   auto it = backdrops_.find(static_cast<int>(id));
   if (it == backdrops_.end() || !it->second) return;
   SDL_SetTextureAlphaMod(it->second, alpha);
-  SDL_Rect dst{0, 0, viewW, viewH};
   SDL_RenderCopy(r, it->second, nullptr, &dst);
 }
 
@@ -425,17 +461,32 @@ void SpriteBank::draw(SDL_Renderer* r, SpriteId id, int x, int y, int scale,
   auto it = textures_.find(static_cast<int>(id));
   if (it == textures_.end() || !it->second.tex) return;
   const Entry& e = it->second;
-  int w = e.w * scale;
-  int h = e.h * scale;
+
+  int w, h, drawX, drawY;
+  if (e.isHiRes) {
+    h = std::max(8, static_cast<int>(18.0f * scale * e.heightFactor));
+    w = std::max(8, static_cast<int>(static_cast<float>(h) * e.w / std::max(1, e.h)));
+    // Center horizontally on logical 16*scale cell, anchor feet to bottom of cell
+    int cell = 16 * scale;
+    drawX = x + (cell - w) / 2;
+    drawY = y + cell - h;
+  } else {
+    w = e.w * scale;
+    h = e.h * scale;
+    drawX = x;
+    drawY = y;
+  }
 
   if (shadow) {
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(r, 8, 4, 16, 130);
-    SDL_Rect sh{x + scale * 2, y + h - scale * 2, w - scale * 4, scale * 3};
+    SDL_SetRenderDrawColor(r, 8, 4, 16, 135);
+    int shW = std::max(10, static_cast<int>(w * 0.72f));
+    int shH = std::max(4, scale * 3);
+    SDL_Rect sh{drawX + (w - shW) / 2, drawY + h - shH / 2, shW, shH};
     SDL_RenderFillRect(r, &sh);
   }
 
-  SDL_Rect dst{x, static_cast<int>(y + bobOffset), w, h};
+  SDL_Rect dst{drawX, static_cast<int>(drawY + bobOffset), w, h};
   SDL_RenderCopyEx(r, e.tex, nullptr, &dst, 0.0, nullptr,
                    flipX ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
 }
@@ -445,24 +496,33 @@ void SpriteBank::drawGlitched(SDL_Renderer* r, SpriteId id, int x, int y,
   auto it = textures_.find(static_cast<int>(id));
   if (it == textures_.end() || !it->second.tex) return;
   const Entry& e = it->second;
-  int w = e.w * scale;
-  int h = e.h * scale;
+
+  int w, h, drawX, drawY;
+  if (e.isHiRes) {
+    h = std::max(8, static_cast<int>(18.0f * scale * e.heightFactor));
+    w = std::max(8, static_cast<int>(static_cast<float>(h) * e.w / std::max(1, e.h)));
+    int cell = 16 * scale;
+    drawX = x + (cell - w) / 2;
+    drawY = y + cell - h;
+  } else {
+    w = e.w * scale;
+    h = e.h * scale;
+    drawX = x;
+    drawY = y;
+  }
 
   int jitter = static_cast<int>(std::sin(time * 27.0f) * 3.0f * intensity);
-  // Cyan ghost channel
   SDL_SetTextureColorMod(e.tex, 0, 245, 212);
   SDL_SetTextureAlphaMod(e.tex, 150);
-  SDL_Rect leftDst{x - 3 - jitter, y, w, h};
+  SDL_Rect leftDst{drawX - 3 - jitter, drawY, w, h};
   SDL_RenderCopy(r, e.tex, nullptr, &leftDst);
 
-  // Magenta ghost channel
   SDL_SetTextureColorMod(e.tex, 255, 42, 133);
-  SDL_Rect rightDst{x + 3 + jitter, y, w, h};
+  SDL_Rect rightDst{drawX + 3 + jitter, drawY, w, h};
   SDL_RenderCopy(r, e.tex, nullptr, &rightDst);
 
-  // Restore full sprite
   SDL_SetTextureColorMod(e.tex, 255, 255, 255);
   SDL_SetTextureAlphaMod(e.tex, 255);
-  SDL_Rect mainDst{x, y, w, h};
+  SDL_Rect mainDst{drawX, drawY, w, h};
   SDL_RenderCopy(r, e.tex, nullptr, &mainDst);
 }

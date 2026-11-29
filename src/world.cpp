@@ -8,7 +8,7 @@ void World::init(PartyState& party) {
   time = 0.0f;
   switches_ = {party.flags.hallwayPuzzleSolved, party.flags.hallwayPuzzleSolved,
                party.flags.hallwayPuzzleSolved};
-  ZoneId z = static_cast<ZoneId>(std::clamp(party.flags.currentZone, 0, 3));
+  ZoneId z = static_cast<ZoneId>(std::clamp(party.flags.currentZone, 0, 6));
   ChiptuneAudio dummy;
   loadZone(z, 468.0f, 410.0f, party, dummy);
 }
@@ -21,6 +21,7 @@ void World::loadZone(ZoneId zone, float spawnX, float spawnY, PartyState& party,
   playerY = spawnY;
   fadeAlpha_ = 1.0f;
   teamMenuOpen_ = false;
+  pauseMenuOpen_ = false;
   dialogueLines_.clear();
   pendingBoss_ = BossId::None;
 
@@ -36,10 +37,10 @@ void World::loadZone(ZoneId zone, float spawnX, float spawnY, PartyState& party,
     audio.setTrack(MusicTrack::Overworld);
     npcs_ = {
         {"save",
-         "ETOILE SAUVEGARDE",
+         "SAUVEGARDE",
          SpriteId::SaveStar,
-         476.0f,
-         310.0f,
+         468.0f,
+         318.0f,
          640.0f,
          {"* LA LUMIERE DU CHAPITEAU REMPLIT TON TRIO DE DETERMINATION.",
           "* PARTIE SAUVEGARDEE DANS SAVEGAME.JSON ! TOUS LES PV RESTAURES."},
@@ -50,8 +51,8 @@ void World::loadZone(ZoneId zone, float spawnX, float spawnY, PartyState& party,
         {"teamboard",
          "EQUIPE [T]",
          SpriteId::Bubble,
-         350.0f,
-         315.0f,
+         340.0f,
+         325.0f,
          700.0f,
          {},
          BossId::None,
@@ -61,8 +62,8 @@ void World::loadZone(ZoneId zone, float spawnX, float spawnY, PartyState& party,
         {"kinger",
          "KINGER",
          SpriteId::Kinger,
-         200.0f,
-         475.0f,
+         215.0f,
+         465.0f,
          225.0f,
          {"* AAH !! OH... C'EST TOI, POMNI.",
           "* KAUFMO N'EST PAS SORTI DE SA CHAMBRE CE MATIN...",
@@ -74,8 +75,8 @@ void World::loadZone(ZoneId zone, float spawnX, float spawnY, PartyState& party,
         {"gangle",
          "GANGLE",
          SpriteId::Gangle,
-         680.0f,
-         460.0f,
+         720.0f,
+         455.0f,
          580.0f,
          {"* SI TU AS BESOIN DE MOI DANS TON TRIO, PARLE A BUBBLE AU CENTRE !",
           "* MON MASQUE COMIQUE PEUT APAISER LES BOSS EN UN CLIN D'OEIL."},
@@ -86,11 +87,23 @@ void World::loadZone(ZoneId zone, float spawnX, float spawnY, PartyState& party,
         {"zooble",
          "ZOOBLE",
          SpriteId::Zooble,
-         360.0f,
-         515.0f,
+         345.0f,
+         510.0f,
          340.0f,
          {"* LES GLOINKS ONT ENVAHI LE COULOIR DES CHAMBRES.",
           "* CAINE FAIT SEMBLANT QUE TOUT EST NORMAL, COMME D'HABITUDE."},
+         BossId::None,
+         false,
+         false,
+         false},
+        {"disappearing_guy",
+         "HOMME QUI DISPARAIT",
+         SpriteId::DisappearingGuy,
+         645.0f,
+         325.0f,
+         390.0f,
+         {"* OH SALU--",
+          "* (IL A ENCORE DISPARU AVANT DE FINIR SA PHRASE...)"},
          BossId::None,
          false,
          false,
@@ -99,7 +112,7 @@ void World::loadZone(ZoneId zone, float spawnX, float spawnY, PartyState& party,
          "CAINE (BOSS)",
          SpriteId::Caine,
          468.0f,
-         165.0f,
+         185.0f,
          540.0f,
          {"* MESDAMES ET MESSIEURS ! LE SPECTACLE DU JOUR EST PRET !",
           "* VOUS VOULEZ DEFIER LE MAITRE DU CIRQUE EN PERSONNE ? EN SCENE !"},
@@ -115,6 +128,8 @@ void World::loadZone(ZoneId zone, float spawnX, float spawnY, PartyState& party,
          "<- CH.2 BONBONS", false, false},
         {424.0f, 556.0f, 120.0f, 44.0f, ZoneId::MildenhallManor, 468.0f, 480.0f,
          "CH.3 MANOIR v", false, false},
+        {96.0f, 152.0f, 124.0f, 44.0f, ZoneId::SpudsysFastFood, 125.0f, 350.0f,
+         "^ CH.4 SPUDSY'S", false, false},
     };
   } else if (zone_ == ZoneId::Hallway) {
     audio.setTrack(MusicTrack::Hallway);
@@ -251,7 +266,7 @@ void World::loadZone(ZoneId zone, float spawnX, float spawnY, PartyState& party,
     npcs_ = {
         {"kinger_lucid",
          "KINGER (LUCIDE)",
-         SpriteId::Kinger,
+         SpriteId::KingerLucid,
          320.0f,
          330.0f,
          225.0f,
@@ -266,7 +281,7 @@ void World::loadZone(ZoneId zone, float spawnX, float spawnY, PartyState& party,
          "BARON MILDENHALL",
          SpriteId::GhostBaron,
          468.0f,
-         185.0f,
+         195.0f,
          195.0f,
          {"* QUI OSE TROUBLER LE REPOS ETERNEL DU MANOIR MILDENHALL ?!",
           "* KINGER: 'ON VEUT JUSTE SORTIR D'ICI, BARON !' — EN GARDE, SPECTRE !"},
@@ -278,6 +293,38 @@ void World::loadZone(ZoneId zone, float spawnX, float spawnY, PartyState& party,
     portals_ = {
         {424.0f, 556.0f, 120.0f, 44.0f, ZoneId::CircusTent, 468.0f, 495.0f,
          "^ CHAPITEAU", false, false},
+    };
+  } else if (zone_ == ZoneId::SpudsysFastFood) {
+    audio.setTrack(MusicTrack::SpudsysBoss);
+    npcs_ = {
+        {"gummigoo_customer",
+         "GUMMIGOO (CLIENT)",
+         SpriteId::Gummigoo,
+         320.0f,
+         380.0f,
+         315.0f,
+         {"* SALUT POMNI ! JE SUIS JUSTE PASSE COMMANDER UN MENU BURGER...",
+          "* ATTENTION, GANGLE A MIS SON MASQUE DE MANAGER EN PLASTIQUE !"},
+         BossId::None,
+         false,
+         false,
+         false},
+        {"manager_gangle",
+         "MANAGER GANGLE",
+         SpriteId::Gangle,
+         600.0f,
+         290.0f,
+         720.0f,
+         {"* BIENVENUE CHEZ SPUDSY'S ! TOUT LE MONDE AU TRAVAIL AVEC LE SOURIRE !",
+          "* VOUS AVEZ OUBLIE LES FRITES DANS LA COMMANDE #42 ! SERVICE EXPRESS !"},
+         BossId::ManagerGangle,
+         false,
+         false,
+         false},
+    };
+    portals_ = {
+        {32.0f, 290.0f, 48.0f, 100.0f, ZoneId::CircusTent, 160.0f, 225.0f,
+         "<- CHAPITEAU", false, false},
     };
   }
 
@@ -322,6 +369,14 @@ void World::handleKeyDown(SDL_Scancode key, PartyState& party,
                   key == SDL_SCANCODE_SPACE);
   bool cancel = (key == SDL_SCANCODE_X || key == SDL_SCANCODE_ESCAPE);
 
+  if (pauseMenuOpen_) {
+    if (cancel || key == SDL_SCANCODE_TAB) {
+      pauseMenuOpen_ = false;
+      audio.playMove();
+    }
+    return;
+  }
+
   if (teamMenuOpen_) {
     if (cancel || key == SDL_SCANCODE_T) {
       teamMenuOpen_ = false;
@@ -335,6 +390,12 @@ void World::handleKeyDown(SDL_Scancode key, PartyState& party,
       party.cycleAlly(teamCursor_ + 1);
       audio.playConfirm();
     }
+    return;
+  }
+
+  if ((key == SDL_SCANCODE_TAB || key == SDL_SCANCODE_ESCAPE) && !isDialogueOpen()) {
+    pauseMenuOpen_ = true;
+    audio.playConfirm();
     return;
   }
 
@@ -399,13 +460,12 @@ void World::update(float dt, const Uint8* keys, PartyState& party,
   time += dt;
   if (fadeAlpha_ > 0.0f) fadeAlpha_ = std::max(0.0f, fadeAlpha_ - dt * 2.6f);
 
-  // Ambient dust / glitch motes
   if (std::rand() % 12 == 0) {
     particles.spawnAmbientMote(80.0f + std::rand() % (kMapW - 160),
                                110.0f + std::rand() % (kMapH - 160));
   }
 
-  if (teamMenuOpen_) return;
+  if (teamMenuOpen_ || pauseMenuOpen_) return;
 
   if (isDialogueOpen()) {
     const std::string& line = dialogueLines_[lineIndex_];
@@ -428,12 +488,21 @@ void World::update(float dt, const Uint8* keys, PartyState& party,
 
   if (dx != 0.0f || dy != 0.0f) {
     float len = std::hypot(dx, dy);
-    float spd = 160.0f;
+    float spd = 165.0f;
     playerX = std::clamp(playerX + (dx / len) * spd * dt, 52.0f, kMapW - 84.0f);
     playerY = std::clamp(playerY + (dy / len) * spd * dt, 125.0f, kMapH - 76.0f);
-    if (dx < 0) playerFlipX = true;
-    if (dx > 0) playerFlipX = false;
-    walkAnim += dt * 12.0f;
+    if (dx < 0) {
+      playerFlipX = true;
+      playerDir = 2;
+    } else if (dx > 0) {
+      playerFlipX = false;
+      playerDir = 3;
+    } else if (dy < 0) {
+      playerDir = 1;
+    } else {
+      playerDir = 0;
+    }
+    walkAnim += dt * 13.0f;
 
     trail_.push_front({playerX, playerY, playerFlipX});
     if (trail_.size() > 45) trail_.pop_back();
@@ -491,187 +560,71 @@ void World::update(float dt, const Uint8* keys, PartyState& party,
   camY += (targetY - camY) * std::min(1.0f, dt * 8.0f);
 }
 
-void World::renderZoneDecor(SDL_Renderer* r, int cx, int cy,
-                            const PartyState& party) const {
-  if (zone_ == ZoneId::CircusTent) {
-    for (int y = 96; y < kMapH - 32; y += 32) {
-      for (int x = 48; x < kMapW - 48; x += 32) {
-        bool alt = (((x / 32) + (y / 32)) % 2) == 0;
-        SDL_SetRenderDrawColor(r, alt ? 38 : 49, alt ? 26 : 34, alt ? 70 : 88, 255);
-        SDL_Rect tile{x - cx, y - cy, 32, 32};
-        SDL_RenderFillRect(r, &tile);
-      }
-    }
-    for (int x = 0; x < kMapW; x += 40) {
-      bool red = ((x / 40) % 2) == 0;
-      SDL_SetRenderDrawColor(r, red ? 205 : 242, red ? 38 : 196, red ? 58 : 78, 255);
-      SDL_Rect stripe{x - cx, 0 - cy, 40, 96};
-      SDL_RenderFillRect(r, &stripe);
-    }
-    SDL_SetRenderDrawColor(r, 170, 26, 48, 255);
-    SDL_Rect carpet{420 - cx, 190 - cy, 128, 330};
-    SDL_RenderFillRect(r, &carpet);
-    SDL_SetRenderDrawColor(r, 110, 24, 52, 255);
-    SDL_Rect stage{360 - cx, 124 - cy, 248, 86};
-    SDL_RenderFillRect(r, &stage);
-    SDL_SetRenderDrawColor(r, 255, 209, 102, 255);
-    SDL_RenderDrawRect(r, &stage);
+void World::renderZoneDecor(SDL_Renderer* r, const SpriteBank& sprites, int cx,
+                            int cy, const PartyState& party) const {
+  BackdropId bg = BackdropId::CircusTent;
+  if (zone_ == ZoneId::Hallway) bg = BackdropId::HallwayMap;
+  else if (zone_ == ZoneId::GloinkLair) bg = BackdropId::GloinkLair;
+  else if (zone_ == ZoneId::AbstractRift) bg = BackdropId::AbstractRift;
+  else if (zone_ == ZoneId::CandyKingdom) bg = BackdropId::CandyCanyon;
+  else if (zone_ == ZoneId::MildenhallManor) bg = BackdropId::MildenhallManor;
+  else if (zone_ == ZoneId::SpudsysFastFood) bg = BackdropId::SpudsysFastFood;
 
-    SDL_SetRenderDrawColor(r, 98, 72, 148, 255);
-    SDL_Rect fort{135 - cx, 455 - cy, 130, 72};
-    SDL_RenderFillRect(r, &fort);
-    SDL_SetRenderDrawColor(r, 233, 216, 166, 255);
-    SDL_RenderDrawRect(r, &fort);
-    Font::drawText(r, "FORT DE KINGER", 146 - cx, 441 - cy, 1, {233, 216, 166, 255});
-  } else if (zone_ == ZoneId::Hallway) {
-    // Mysterious corridor floor & bedroom doors
-    for (int y = 96; y < kMapH - 32; y += 32) {
-      for (int x = 48; x < kMapW - 48; x += 32) {
-        bool alt = (((x / 32) + (y / 32)) % 2) == 0;
-        SDL_SetRenderDrawColor(r, alt ? 26 : 34, alt ? 22 : 28, alt ? 52 : 64, 255);
-        SDL_Rect tile{x - cx, y - cy, 32, 32};
-        SDL_RenderFillRect(r, &tile);
-      }
-    }
-    SDL_SetRenderDrawColor(r, 48, 28, 74, 255);
-    SDL_Rect wall{0 - cx, 0 - cy, kMapW, 96};
-    SDL_RenderFillRect(r, &wall);
+  // Full-bleed HD-2D illustrated pixel-art map scrolling with the camera!
+  SDL_Rect mapDst{-cx, -cy, kMapW, kMapH};
+  sprites.drawBackdropRect(r, bg, mapDst, 255);
 
-    // Character doors along the north wall
-    const char* doorNames[4] = {"POMNI", "JAX", "RAGATHA", "KINGER"};
-    const int doorX[4] = {150, 300, 620, 760};
-    for (int i = 0; i < 4; ++i) {
-      SDL_SetRenderDrawColor(r, 90, 54, 110, 255);
-      SDL_Rect d{doorX[i] - cx, 32 - cy, 44, 64};
-      SDL_RenderFillRect(r, &d);
-      SDL_SetRenderDrawColor(r, 255, 209, 102, 255);
-      SDL_RenderDrawRect(r, &d);
-      Font::drawTextCentered(r, doorNames[i], doorX[i] + 22 - cx, 18 - cy, 1,
-                             {255, 209, 102, 255});
-    }
+  // Subtle dark tint so vibrant Gatekid3 characters pop cleanly
+  SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+  SDL_SetRenderDrawColor(r, 6, 4, 14, 38);
+  SDL_RenderFillRect(r, &mapDst);
 
-    // 3 Puzzle Switches
+  // Zone-specific interactive elements
+  if (zone_ == ZoneId::Hallway) {
     const int sx[3] = {260, 470, 680};
     const int sy[3] = {300, 380, 300};
     for (int i = 0; i < 3; ++i) {
       bool on = switches_[i] || party.flags.hallwayPuzzleSolved;
-      SDL_SetRenderDrawColor(r, on ? 46 : 230, on ? 196 : 160, on ? 182 : 40, 255);
-      SDL_Rect sw{sx[i] - cx, sy[i] - cy, 32, 32};
+      SDL_SetRenderDrawColor(r, on ? 46 : 255, on ? 220 : 190, on ? 182 : 40, 225);
+      SDL_Rect sw{sx[i] - cx, sy[i] - cy, 34, 34};
       SDL_RenderFillRect(r, &sw);
       SDL_SetRenderDrawColor(r, 255, 255, 255, 255);
       SDL_RenderDrawRect(r, &sw);
-    }
-  } else if (zone_ == ZoneId::GloinkLair) {
-    for (int y = 96; y < kMapH - 32; y += 32) {
-      for (int x = 48; x < kMapW - 48; x += 32) {
-        bool alt = (((x / 32) + (y / 32)) % 2) == 0;
-        SDL_SetRenderDrawColor(r, alt ? 54 : 68, alt ? 24 : 30, alt ? 68 : 84, 255);
-        SDL_Rect tile{x - cx, y - cy, 32, 32};
-        SDL_RenderFillRect(r, &tile);
-      }
-    }
-    // Floating colorful geometric Gloink blocks
-    const SDL_Color gCols[4] = {{255, 93, 143, 255}, {58, 134, 255, 255},
-                                {255, 209, 102, 255}, {46, 196, 182, 255}};
-    for (int i = 0; i < 10; ++i) {
-      int gx = 140 + i * 74;
-      int gy = 140 + ((i % 2) * 320) + static_cast<int>(std::sin(time * 3.0f + i) * 8.0f);
-      SDL_SetRenderDrawColor(r, gCols[i % 4].r, gCols[i % 4].g, gCols[i % 4].b, 255);
-      SDL_Rect b{gx - cx, gy - cy, 18, 18};
-      SDL_RenderFillRect(r, &b);
+      Font::drawTextCentered(r, on ? "OK" : std::to_string(i + 1),
+                             sx[i] + 17 - cx, sy[i] + 12 - cy, 1,
+                             {18, 12, 28, 255});
     }
   } else if (zone_ == ZoneId::AbstractRift) {
-    // Fractured glitching void for Kaufmo Abstract
-    for (int y = 96; y < kMapH - 32; y += 32) {
-      for (int x = 48; x < kMapW - 48; x += 32) {
-        bool alt = (((x / 32) + (y / 32)) % 2) == 0;
-        int j = ((x + y) % 96 == 0) ? static_cast<int>(std::sin(time * 10.0f) * 2.0f) : 0;
-        SDL_SetRenderDrawColor(r, alt ? 18 : 28, alt ? 8 : 12, alt ? 32 : 48, 255);
-        SDL_Rect tile{x + j - cx, y - cy, 32, 32};
-        SDL_RenderFillRect(r, &tile);
-      }
-    }
-    // Neon abstract rift lines
-    SDL_SetRenderDrawColor(r, 0, 245, 212, 160);
+    SDL_SetRenderDrawColor(r, 0, 245, 212, 175);
     SDL_RenderDrawLine(r, 120 - cx, 120 - cy, 820 - cx, 500 - cy);
-    SDL_SetRenderDrawColor(r, 255, 42, 133, 160);
+    SDL_SetRenderDrawColor(r, 255, 42, 133, 175);
     SDL_RenderDrawLine(r, 820 - cx, 140 - cy, 120 - cx, 490 - cy);
-  } else if (zone_ == ZoneId::CandyKingdom) {
-    // Pastel caramel canyon checkered ground
-    for (int y = 96; y < kMapH - 32; y += 32) {
-      for (int x = 48; x < kMapW - 48; x += 32) {
-        bool alt = (((x / 32) + (y / 32)) % 2) == 0;
-        SDL_SetRenderDrawColor(r, alt ? 228 : 244, alt ? 164 : 186, alt ? 124 : 148, 255);
-        SDL_Rect tile{x - cx, y - cy, 32, 32};
-        SDL_RenderFillRect(r, &tile);
-      }
-    }
-    // Pink frosting horizon wall
-    SDL_SetRenderDrawColor(r, 255, 148, 194, 255);
-    SDL_Rect wall{0 - cx, 0 - cy, kMapW, 96};
-    SDL_RenderFillRect(r, &wall);
-    // Golden maple syrup river strip
-    SDL_SetRenderDrawColor(r, 238, 155, 32, 255);
-    SDL_Rect river{420 - cx, 96 - cy, 84, kMapH - 128};
-    SDL_RenderFillRect(r, &river);
-    // Candy-cane pillars
-    for (int i = 0; i < 6; ++i) {
-      int px = 140 + i * 145;
-      SDL_SetRenderDrawColor(r, 255, 250, 245, 255);
-      SDL_Rect cane{px - cx, 118 - cy, 14, 52};
-      SDL_RenderFillRect(r, &cane);
-      SDL_SetRenderDrawColor(r, 230, 57, 70, 255);
-      SDL_Rect s1{px - cx, 126 - cy, 14, 8};
-      SDL_Rect s2{px - cx, 144 - cy, 14, 8};
-      SDL_RenderFillRect(r, &s1);
-      SDL_RenderFillRect(r, &s2);
-    }
-  } else if (zone_ == ZoneId::MildenhallManor) {
-    // Dark Victorian floorboards
-    for (int y = 96; y < kMapH - 32; y += 32) {
-      for (int x = 48; x < kMapW - 48; x += 32) {
-        bool alt = (((x / 32) + (y / 32)) % 2) == 0;
-        SDL_SetRenderDrawColor(r, alt ? 24 : 32, alt ? 18 : 22, alt ? 30 : 40, 255);
-        SDL_Rect tile{x - cx, y - cy, 32, 32};
-        SDL_RenderFillRect(r, &tile);
-      }
-    }
-    // Haunted wallpaper & antique portraits
-    SDL_SetRenderDrawColor(r, 38, 20, 44, 255);
-    SDL_Rect wall{0 - cx, 0 - cy, kMapW, 96};
-    SDL_RenderFillRect(r, &wall);
-    // Deep crimson Victorian carpet
-    SDL_SetRenderDrawColor(r, 108, 18, 34, 255);
-    SDL_Rect rug{416 - cx, 130 - cy, 136, 410};
-    SDL_RenderFillRect(r, &rug);
-    // Flickering golden candelabras
-    const int cxPos[4] = {240, 380, 580, 720};
-    for (int i = 0; i < 4; ++i) {
-      int fx = cxPos[i];
-      SDL_SetRenderDrawColor(r, 180, 140, 60, 255);
-      SDL_Rect base{fx - cx, 145 - cy, 10, 24};
-      SDL_RenderFillRect(r, &base);
-      int flick = static_cast<int>(std::sin(time * 14.0f + i * 2.0f) * 2.0f);
-      SDL_SetRenderDrawColor(r, 255, 224, 102, 255);
-      SDL_Rect flame{fx + 1 - cx, 137 + flick - cy, 8, 8};
-      SDL_RenderFillRect(r, &flame);
-    }
   }
 
-  // Portals
+  // Portals with glowing neon border & clean pill label
   for (const auto& p : portals_) {
     bool locked = (p.requiresPuzzle && !party.flags.hallwayPuzzleSolved) ||
                   (p.requiresGloink && !party.flags.gloinkDefeated);
+    float pulse = 0.65f + 0.35f * std::sin(time * 5.0f);
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(r, locked ? 180 : 46, locked ? 40 : 210,
-                           locked ? 60 : 190, 140);
+    SDL_SetRenderDrawColor(r, locked ? 190 : 38, locked ? 40 : 215,
+                           locked ? 60 : 195, static_cast<Uint8>(135 * pulse));
     SDL_Rect pr{static_cast<int>(p.x) - cx, static_cast<int>(p.y) - cy,
                 static_cast<int>(p.w), static_cast<int>(p.h)};
     SDL_RenderFillRect(r, &pr);
-    SDL_SetRenderDrawColor(r, 255, 255, 255, 255);
+    SDL_SetRenderDrawColor(r, 255, 255, 255, 235);
     SDL_RenderDrawRect(r, &pr);
-    Font::drawTextCentered(r, p.label, static_cast<int>(p.x + p.w * 0.5f) - cx,
-                           static_cast<int>(p.y) - 14 - cy, 1,
+
+    int lw = Font::measureText(p.label, 1) + 10;
+    int lx = static_cast<int>(p.x + p.w * 0.5f) - cx - lw / 2;
+    int ly = static_cast<int>(p.y) - 18 - cy;
+    SDL_SetRenderDrawColor(r, 10, 6, 20, 215);
+    SDL_Rect lbg{lx, ly, lw, 14};
+    SDL_RenderFillRect(r, &lbg);
+    SDL_SetRenderDrawColor(r, locked ? 255 : 255, locked ? 100 : 215,
+                           locked ? 110 : 102, 255);
+    SDL_RenderDrawRect(r, &lbg);
+    Font::drawTextCentered(r, p.label, lx + lw / 2, ly + 3, 1,
                            locked ? SDL_Color{255, 110, 120, 255}
                                   : SDL_Color{255, 232, 110, 255});
   }
@@ -681,35 +634,27 @@ void World::renderLightingAndVignette(SDL_Renderer* r, int cx, int cy,
                                       int viewW, int viewH) const {
   SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_ADD);
   if (zone_ == ZoneId::CircusTent) {
-    SDL_SetRenderDrawColor(r, 255, 210, 110, 26);
-    SDL_Rect spot1{426 - cx, 96 - cy, 116, 210};
+    SDL_SetRenderDrawColor(r, 255, 210, 110, 24);
+    SDL_Rect spot1{416 - cx, 96 - cy, 136, 220};
     SDL_RenderFillRect(r, &spot1);
-    SDL_SetRenderDrawColor(r, 255, 100, 150, 18);
-    SDL_Rect spot2{150 - cx, 420 - cy, 110, 110};
-    SDL_RenderFillRect(r, &spot2);
   } else if (zone_ == ZoneId::AbstractRift) {
-    SDL_SetRenderDrawColor(r, 120, 20, 180, 28);
-    SDL_Rect aura{480 - cx, 190 - cy, 160, 160};
+    SDL_SetRenderDrawColor(r, 140, 20, 200, 32);
+    SDL_Rect aura{470 - cx, 185 - cy, 180, 170};
     SDL_RenderFillRect(r, &aura);
-  } else if (zone_ == ZoneId::CandyKingdom) {
-    SDL_SetRenderDrawColor(r, 255, 200, 120, 24);
-    SDL_Rect sun{0, 0, viewW, 90};
-    SDL_RenderFillRect(r, &sun);
   } else if (zone_ == ZoneId::MildenhallManor) {
-    // Spectral cyan glow around Baron + warm candelabra halos
     SDL_SetRenderDrawColor(r, 80, 210, 255, 28);
-    SDL_Rect ghostGlow{418 - cx, 145 - cy, 130, 110};
+    SDL_Rect ghostGlow{418 - cx, 150 - cy, 130, 115};
     SDL_RenderFillRect(r, &ghostGlow);
-    SDL_SetRenderDrawColor(r, 255, 200, 90, 22);
-    SDL_Rect kingerLantern{280 - cx, 290 - cy, 110, 110};
+    SDL_SetRenderDrawColor(r, 255, 215, 110, 24);
+    SDL_Rect kingerLantern{275 - cx, 285 - cy, 120, 115};
     SDL_RenderFillRect(r, &kingerLantern);
   }
 
-  // Subtle HD-2D cinematic vignette frame
+  // Subtle cinematic top/bottom vignette
   SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-  SDL_SetRenderDrawColor(r, 4, 2, 10, 70);
-  SDL_Rect top{0, 0, viewW, 10};
-  SDL_Rect bot{0, viewH - 10, viewW, 10};
+  SDL_SetRenderDrawColor(r, 4, 2, 10, 65);
+  SDL_Rect top{0, 0, viewW, 8};
+  SDL_Rect bot{0, viewH - 8, viewW, 8};
   SDL_RenderFillRect(r, &top);
   SDL_RenderFillRect(r, &bot);
 }
@@ -723,7 +668,7 @@ void World::render(SDL_Renderer* r, const SpriteBank& sprites,
   SDL_SetRenderDrawColor(r, 10, 6, 20, 255);
   SDL_RenderClear(r);
 
-  renderZoneDecor(r, cx, cy, party);
+  renderZoneDecor(r, sprites, cx, cy, party);
 
   // Depth-sorted entities: NPCs + Pomni + 2 Deltarune Followers
   struct DrawItem {
@@ -743,7 +688,6 @@ void World::render(SDL_Renderer* r, const SpriteBank& sprites,
                      static_cast<int>(n.y) - cy, false, bob, n.name, n.glitched});
   }
 
-  // Party followers from trail
   auto drawFollower = [&](int slot, size_t trailIdx) {
     if (trail_.size() > trailIdx) {
       const auto& pt = trail_[trailIdx];
@@ -753,10 +697,10 @@ void World::render(SDL_Renderer* r, const SpriteBank& sprites,
                        pt.flip, fBob, "", false});
     }
   };
-  drawFollower(1, 12);
-  drawFollower(2, 24);
+  drawFollower(1, 14);
+  drawFollower(2, 28);
 
-  float pBob = (walkAnim > 0.0f) ? -std::fabs(std::sin(walkAnim)) * 4.0f : 0.0f;
+  float pBob = (walkAnim > 0.0f) ? -std::fabs(std::sin(walkAnim)) * 4.2f : 0.0f;
   items.push_back({playerY, SpriteId::Pomni, static_cast<int>(playerX) - cx,
                    static_cast<int>(playerY) - cy, playerFlipX, pBob, "", false});
 
@@ -770,76 +714,127 @@ void World::render(SDL_Renderer* r, const SpriteBank& sprites,
       sprites.draw(r, it.sprite, it.x, it.sy, 2, it.flip, true, it.bob);
     }
     if (!it.label.empty()) {
-      Font::drawTextCentered(r, it.label, it.x + 16, it.sy - 11, 1,
-                             {255, 214, 102, 255});
+      // Draw crisp pill name tag below feet so tall sprites never collide with text or HUD
+      int lw = Font::measureText(it.label, 1) + 8;
+      int lx = it.x + 16 - lw / 2;
+      int ly = it.sy + 36;
+      SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+      SDL_SetRenderDrawColor(r, 8, 6, 18, 200);
+      SDL_Rect pill{lx, ly, lw, 12};
+      SDL_RenderFillRect(r, &pill);
+      Font::drawTextCentered(r, it.label, it.x + 16, ly + 2, 1,
+                             {255, 224, 120, 255});
     }
   }
 
   particles.render(r, camX, camY);
   renderLightingAndVignette(r, cx, cy, viewW, viewH);
 
-  // Prompt above nearby NPC
-  if (!isDialogueOpen() && !teamMenuOpen_) {
+  // Prompt above nearby NPC (properly sized box, never overflows!)
+  if (!isDialogueOpen() && !teamMenuOpen_ && !pauseMenuOpen_) {
     const Npc* near = findNearbyNpc();
     if (near) {
-      int px = static_cast<int>(near->x) - cx - 22;
-      int py = static_cast<int>(near->y) - cy - 28;
-      SDL_SetRenderDrawColor(r, 0, 0, 0, 225);
-      SDL_Rect box{px, py, 82, 15};
+      const std::string prompt = "[Z] INTERAGIR";
+      int pw = Font::measureText(prompt, 1) + 12;
+      int px = std::clamp(static_cast<int>(near->x) - cx + 16 - pw / 2, 10, viewW - pw - 10);
+      int py = std::max(36, static_cast<int>(near->y) - cy - 36);
+      SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+      SDL_SetRenderDrawColor(r, 8, 6, 20, 235);
+      SDL_Rect box{px, py, pw, 16};
       SDL_RenderFillRect(r, &box);
-      SDL_SetRenderDrawColor(r, 255, 255, 255, 255);
+      SDL_SetRenderDrawColor(r, 255, 232, 102, 255);
       SDL_RenderDrawRect(r, &box);
-      Font::drawText(r, "[Z] INTERAGIR", px + 4, py + 4, 1, {255, 255, 255, 255});
+      Font::drawTextCentered(r, prompt, px + pw / 2, py + 4, 1, {255, 255, 255, 255});
     }
   }
 
   // Top HUD Bar
-  const char* zoneNames[6] = {"ACTE I : CHAPITEAU PRINCIPAL",
+  const char* zoneNames[7] = {"ACTE I : CHAPITEAU PRINCIPAL",
                               "ACTE II : COULOIR DES CHAMBRES",
                               "ACTE III : ANTRE DES GLOINKS",
                               "ACTE IV : FAILLE DE KAUFMO",
                               "CHAPITRE 2 : ROYAUME DE BONBONS",
-                              "CHAPITRE 3 : MANOIR MILDENHALL"};
+                              "CHAPITRE 3 : MANOIR MILDENHALL",
+                              "CHAPITRE 4 : SPUDSY'S FAST-FOOD"};
+  int zIdx = std::clamp(static_cast<int>(zone_), 0, 6);
   SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-  SDL_SetRenderDrawColor(r, 8, 6, 18, 220);
-  SDL_Rect hud{8, 8, viewW - 16, 22};
+  SDL_SetRenderDrawColor(r, 8, 6, 18, 225);
+  SDL_Rect hud{8, 6, viewW - 16, 22};
   SDL_RenderFillRect(r, &hud);
   SDL_SetRenderDrawColor(r, 255, 209, 102, 255);
   SDL_RenderDrawRect(r, &hud);
-  Font::drawText(r, zoneNames[static_cast<int>(zone_)], 16, 15, 1,
-                 {255, 209, 102, 255});
+  Font::drawText(r, zoneNames[zIdx], 16, 13, 1, {255, 209, 102, 255});
   std::string trioStr = party.active(0).name + " + " + party.active(1).name +
-                        " + " + party.active(2).name;
-  Font::drawText(r, trioStr, viewW - Font::measureText(trioStr, 1) - 16, 15, 1,
+                        " + " + party.active(2).name + "  [TAB] QUETES";
+  Font::drawText(r, trioStr, viewW - Font::measureText(trioStr, 1) - 16, 13, 1,
                  {255, 255, 255, 255});
+
+  // Pause / Quest Log Modal ([TAB] or [ESC])
+  if (pauseMenuOpen_) {
+    SDL_Rect modal{80, 46, 480, 266};
+    SDL_SetRenderDrawColor(r, 8, 6, 20, 245);
+    SDL_RenderFillRect(r, &modal);
+    SDL_SetRenderDrawColor(r, 255, 209, 102, 255);
+    SDL_RenderDrawRect(r, &modal);
+    Font::drawTextCentered(r, "JOURNAL DES QUETES — CHAPITRES 1 A 4", 320, 58, 1,
+                           {255, 209, 102, 255});
+
+    auto drawQuest = [&](int y, const std::string& label, bool done) {
+      std::string row = std::string(done ? "[OK] " : "[  ] ") + label;
+      Font::drawText(r, row, 104, y, 1,
+                     done ? SDL_Color{72, 232, 160, 255}
+                          : SDL_Color{225, 225, 240, 255});
+    };
+    drawQuest(82, "CH.1 — REINE GLOINK (ANTRE DES GLOINKS)", party.flags.gloinkDefeated);
+    drawQuest(98, "CH.1 — KAUFMO ABSTRAIT (FAILLE ABSTRAITE)", party.flags.kaufmoDefeated);
+    drawQuest(114, "CH.1 — CAINE (BOSS SECRET DU CHAPITEAU)", party.flags.caineDefeated);
+    drawQuest(130, "CH.2 — GUMMIGOO (ROYAUME DE BONBONS)", party.flags.candyDefeated);
+    drawQuest(146, "CH.3 — BARON MILDENHALL (MANOIR HANTE)", party.flags.manorDefeated);
+    drawQuest(162, "CH.4 — MANAGER GANGLE (SPUDSY'S FAST-FOOD)", party.flags.spudsysDefeated);
+
+    // Active Trio status bar inside Pause menu
+    Font::drawText(r, "TRIO ACTIF :", 104, 188, 1, {255, 209, 102, 255});
+    for (int i = 0; i < 3; ++i) {
+      const Hero& h = party.active(i);
+      int hx = 108 + i * 148;
+      sprites.draw(r, h.sprite, hx, 210, 2, false, false, 0.0f);
+      Font::drawText(r, h.name, hx + 40, 212, 1, h.accentColor);
+      Font::drawText(r, "PV " + std::to_string(h.hp) + "/" + std::to_string(h.maxHp),
+                     hx + 40, 226, 1, {255, 255, 255, 255});
+    }
+
+    Font::drawTextCentered(
+        r, "CONTROLES: FLECHES/WASD | Z: AGIR | T: EQUIPE | M: SON | [TAB/ESC] FERMER",
+        320, 294, 1, {190, 195, 225, 255});
+  }
 
   // Team Selector Modal (Circus Tent)
   if (teamMenuOpen_) {
-    SDL_Rect modal{120, 74, 400, 196};
+    SDL_Rect modal{110, 68, 420, 206};
     SDL_SetRenderDrawColor(r, 8, 6, 18, 245);
     SDL_RenderFillRect(r, &modal);
     SDL_SetRenderDrawColor(r, 255, 209, 102, 255);
     SDL_RenderDrawRect(r, &modal);
-    Font::drawTextCentered(r, "GESTION DU TRIO (FLECHES / Z / X)", 320, 88, 1,
+    Font::drawTextCentered(r, "GESTION DU TRIO (FLECHES / Z / X)", 320, 82, 1,
                            {255, 209, 102, 255});
 
     for (int slot = 0; slot < 3; ++slot) {
-      int y = 116 + slot * 42;
+      int y = 112 + slot * 44;
       const Hero& h = party.active(slot);
       bool sel = (slot > 0 && teamCursor_ == slot - 1);
-      sprites.draw(r, h.sprite, 144, y - 4, 2, false, false, 0.0f);
+      sprites.draw(r, h.sprite, 138, y - 4, 2, false, false, 0.0f);
       std::string row = (slot == 0 ? "CHEF: " : "ALLIE: ") + h.name + " (" +
                         h.skillName + ")";
-      Font::drawText(r, row, 188, y + 2, 1,
+      Font::drawText(r, row, 186, y + 2, 1,
                      sel ? SDL_Color{255, 232, 90, 255}
                          : SDL_Color{255, 255, 255, 255});
-      Font::drawText(r, h.skillDesc, 188, y + 14, 1, {180, 180, 210, 255});
+      Font::drawText(r, h.skillDesc, 186, y + 14, 1, {180, 180, 210, 255});
       if (sel) {
-        sprites.draw(r, SpriteId::Heart, 126, y + 4, 2, false, false, 0.0f);
+        sprites.draw(r, SpriteId::Heart, 118, y + 4, 2, false, false, 0.0f);
       }
     }
     Font::drawTextCentered(r, "[Z / GAUCHE / DROITE] CHANGER   [X] FERMER",
-                           320, 250, 1, {200, 200, 230, 255});
+                           320, 254, 1, {200, 200, 230, 255});
   }
 
   // Deltarune Dialogue Box
@@ -852,11 +847,11 @@ void World::render(SDL_Renderer* r, const SpriteBank& sprites,
     SDL_Rect inner{dlg.x + 3, dlg.y + 3, dlg.w - 6, dlg.h - 6};
     SDL_RenderDrawRect(r, &inner);
 
-    sprites.draw(r, speakerPortrait_, dlg.x + 14, dlg.y + 16, 3, false, false, 0.0f);
-    Font::drawText(r, speakerName_, dlg.x + 76, dlg.y + 12, 2, {255, 209, 102, 255});
+    sprites.draw(r, speakerPortrait_, dlg.x + 16, dlg.y + 18, 3, false, false, 0.0f);
+    Font::drawText(r, speakerName_, dlg.x + 82, dlg.y + 12, 2, {255, 209, 102, 255});
     const std::string& full = dialogueLines_[lineIndex_];
     std::string shown = full.substr(0, std::min(full.size(), static_cast<size_t>(charProgress_)));
-    Font::drawWrappedText(r, shown, dlg.x + 76, dlg.y + 34, dlg.w - 92, 1, 13,
+    Font::drawWrappedText(r, shown, dlg.x + 82, dlg.y + 34, dlg.w - 98, 1, 13,
                           {255, 255, 255, 255});
   }
 

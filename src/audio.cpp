@@ -58,6 +58,7 @@ bool ChiptuneAudio::init() {
     load(MusicTrack::KaufmoBoss, "assets/music/boss_kaufmo.wav");
     load(MusicTrack::CandyBoss, "assets/music/candy_western.wav");
     load(MusicTrack::ManorBoss, "assets/music/manor_gothic.wav");
+    load(MusicTrack::SpudsysBoss, "assets/music/spudsys_rush.wav");
     Mix_VolumeMusic(72);
   }
 
