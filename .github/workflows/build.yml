@@ -56,7 +56,9 @@ jobs:
           mkdir -p pkg/tadc-rpg-windows
           cp build/tadc_rpg.exe pkg/tadc-rpg-windows/
           cp /ucrt64/bin/SDL2.dll pkg/tadc-rpg-windows/
+          cp /ucrt64/bin/SDL3.dll pkg/tadc-rpg-windows/ || true
           cp /ucrt64/bin/libwinpthread-1.dll pkg/tadc-rpg-windows/ || true
+          ls -lh pkg/tadc-rpg-windows/
       - name: Run Self-Tests
         run: ./pkg/tadc-rpg-windows/tadc_rpg.exe --selftest
       - name: Package Windows Zip
