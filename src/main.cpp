@@ -246,6 +246,24 @@ int main(int argc, char* argv[]) {
     SDL_RenderPresent(renderer);
     saveScreenshot(renderer, captureDir + "/08_trio_battle_gummigoo.bmp");
 
+    // 9. Chapitre 3: Mildenhall Manor with Lucid Kinger & Ghost Baron
+    world.loadZone(ZoneId::MildenhallManor, 468.0f, 340.0f, party, audio);
+    for (int i = 0; i < 40; ++i) world.update(0.016f, emptyKeys, party, particles, audio);
+    world.render(renderer, sprites, party, particles, kLogicalW, kLogicalH);
+    SDL_RenderPresent(renderer);
+    saveScreenshot(renderer, captureDir + "/09_mildenhall_manor.bmp");
+
+    // 10. Chapitre 3: Deltarune Trio Battle vs Baron Mildenhall
+    battle.start(BossId::GhostBaron, party, audio);
+    battle.forceDodgePreview();
+    for (int i = 0; i < 18; ++i) {
+      battle.update(0.016f, emptyKeys, party, audio, particles);
+      particles.update(0.016f);
+    }
+    battle.render(renderer, sprites, party, particles, kLogicalW, kLogicalH);
+    SDL_RenderPresent(renderer);
+    saveScreenshot(renderer, captureDir + "/10_trio_battle_baron.bmp");
+
     sprites.shutdown();
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
@@ -344,6 +362,9 @@ int main(int argc, char* argv[]) {
           } else if (battle.bossId() == BossId::Gummigoo) {
             party.flags.candyDefeated = true;
             party.flags.candySpared = battle.wasSpared();
+          } else if (battle.bossId() == BossId::GhostBaron) {
+            party.flags.manorDefeated = true;
+            party.flags.manorSpared = battle.wasSpared();
           }
         }
         party.healAll();

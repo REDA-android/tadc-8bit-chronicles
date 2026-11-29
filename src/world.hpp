@@ -14,9 +14,17 @@ enum class ZoneId {
   Hallway = 1,
   GloinkLair = 2,
   AbstractRift = 3,
-  CandyKingdom = 4
+  CandyKingdom = 4,
+  MildenhallManor = 5
 };
-enum class BossId { None = 0, GloinkQueen = 1, KaufmoAbstract = 2, Caine = 3, Gummigoo = 4 };
+enum class BossId {
+  None = 0,
+  GloinkQueen = 1,
+  KaufmoAbstract = 2,
+  Caine = 3,
+  Gummigoo = 4,
+  GhostBaron = 5
+};
 
 struct Npc {
   std::string id;

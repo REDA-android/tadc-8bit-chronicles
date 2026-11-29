@@ -16,6 +16,7 @@ enum class SpriteId {
   KaufmoAbstract,
   Gummigoo,
   Loolilalu,
+  GhostBaron,
   SaveStar,
   Heart
 };
