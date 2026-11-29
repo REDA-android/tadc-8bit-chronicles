@@ -1,7 +1,9 @@
 #pragma once
 #include <SDL2/SDL.h>
+#include <SDL2/SDL_mixer.h>
 #include <atomic>
 #include <mutex>
+#include <unordered_map>
 #include <vector>
 
 enum class MusicTrack { None, Title, Overworld, Hallway, Boss, KaufmoBoss, CandyBoss, ManorBoss };
@@ -44,6 +46,8 @@ class ChiptuneAudio {
   void pushSfx(float freq, float endFreq, float duration, float gain,
                int waveType);
 
+  bool mixerReady_ = false;
+  std::unordered_map<int, Mix_Music*> musicTracks_;
   SDL_AudioDeviceID dev_ = 0;
   std::atomic<bool> muted_{false};
   std::atomic<int> track_{static_cast<int>(MusicTrack::Title)};

@@ -21,6 +21,13 @@ enum class SpriteId {
   Heart
 };
 
+enum class BackdropId {
+  TitleCircus,
+  CandyCanyon,
+  MildenhallManor,
+  AbstractRift
+};
+
 class SpriteBank {
  public:
   SpriteBank() = default;
@@ -32,9 +39,12 @@ class SpriteBank {
   void draw(SDL_Renderer* r, SpriteId id, int x, int y, int scale,
             bool flipX = false, bool shadow = true, float bobOffset = 0.0f) const;
 
-  // Chromatic RGB glitch renderer for Kaufmo Abstract & Exit Door anomalies
   void drawGlitched(SDL_Renderer* r, SpriteId id, int x, int y, int scale,
                     float time, float intensity = 1.0f) const;
+
+  // Render high-res PNG backdrop loaded via SDL2_image
+  void drawBackdrop(SDL_Renderer* r, BackdropId id, int viewW, int viewH,
+                    Uint8 alpha = 255) const;
 
  private:
   struct Entry {
@@ -43,4 +53,5 @@ class SpriteBank {
     int h = 0;
   };
   std::unordered_map<int, Entry> textures_;
+  std::unordered_map<int, SDL_Texture*> backdrops_;
 };

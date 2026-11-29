@@ -45,6 +45,22 @@ float sampleWave(float phase, int type) {
 ChiptuneAudio::~ChiptuneAudio() { shutdown(); }
 
 bool ChiptuneAudio::init() {
+  if (Mix_OpenAudio(static_cast<int>(kSampleRate), MIX_DEFAULT_FORMAT, 2, 2048) == 0) {
+    mixerReady_ = true;
+    auto load = [&](MusicTrack tr, const char* path) {
+      Mix_Music* m = Mix_LoadMUS(path);
+      if (m) musicTracks_[static_cast<int>(tr)] = m;
+    };
+    load(MusicTrack::Title, "assets/music/overworld_tent.wav");
+    load(MusicTrack::Overworld, "assets/music/overworld_tent.wav");
+    load(MusicTrack::Hallway, "assets/music/hallway_mystery.wav");
+    load(MusicTrack::Boss, "assets/music/boss_caine.wav");
+    load(MusicTrack::KaufmoBoss, "assets/music/boss_kaufmo.wav");
+    load(MusicTrack::CandyBoss, "assets/music/candy_western.wav");
+    load(MusicTrack::ManorBoss, "assets/music/manor_gothic.wav");
+    Mix_VolumeMusic(72);
+  }
+
   SDL_AudioSpec want{}, have{};
   want.freq = static_cast<int>(kSampleRate);
   want.format = AUDIO_F32SYS;
@@ -54,12 +70,20 @@ bool ChiptuneAudio::init() {
   want.userdata = this;
 
   dev_ = SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
-  if (dev_ == 0) return false;
-  SDL_PauseAudioDevice(dev_, 0);
-  return true;
+  if (dev_ != 0) SDL_PauseAudioDevice(dev_, 0);
+  return mixerReady_ || dev_ != 0;
 }
 
 void ChiptuneAudio::shutdown() {
+  if (mixerReady_) {
+    Mix_HaltMusic();
+    for (auto& [_, m] : musicTracks_) {
+      if (m) Mix_FreeMusic(m);
+    }
+    musicTracks_.clear();
+    Mix_CloseAudio();
+    mixerReady_ = false;
+  }
   if (dev_ != 0) {
     SDL_CloseAudioDevice(dev_);
     dev_ = 0;
@@ -68,9 +92,21 @@ void ChiptuneAudio::shutdown() {
 
 void ChiptuneAudio::setTrack(MusicTrack track) {
   track_.store(static_cast<int>(track));
+  if (mixerReady_ && !muted_.load()) {
+    auto it = musicTracks_.find(static_cast<int>(track));
+    if (it != musicTracks_.end() && it->second) {
+      Mix_PlayMusic(it->second, -1);
+    }
+  }
 }
 
-void ChiptuneAudio::toggleMute() { muted_.store(!muted_.load()); }
+void ChiptuneAudio::toggleMute() {
+  bool m = !muted_.load();
+  muted_.store(m);
+  if (mixerReady_) {
+    Mix_VolumeMusic(m ? 0 : 72);
+  }
+}
 
 void ChiptuneAudio::pushSfx(float freq, float endFreq, float duration,
                             float gain, int waveType) {
@@ -150,7 +186,7 @@ void ChiptuneAudio::mix(float* out, int frames) {
       stepDur = 0.13;
     }
 
-    if (leadArr && bassArr) {
+    if (leadArr && bassArr && !(mixerReady_ && !musicTracks_.empty())) {
       int step = static_cast<int>(musicTime_ / stepDur) % 16;
       if (leadArr[step] > 1.0f) {
         leadPhase_ = std::fmod(leadPhase_ + leadArr[step] / kSampleRate, 1.0);

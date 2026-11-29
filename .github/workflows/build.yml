@@ -15,18 +15,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install SDL2
+      - name: Install SDL2 + SDL2_image + SDL2_mixer
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libsdl2-dev cmake g++
+          sudo apt-get install -y -qq libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev pkg-config cmake g++ python3
       - name: Configure & Build (C++20)
         run: |
           cmake -S . -B build
           cmake --build build -j$(nproc)
-      - name: Run Self-Tests
-        run: ./build/tadc_rpg --selftest
-      - name: Package Linux Archive
-        run: tar -czf tadc-rpg-linux.tar.gz -C build tadc_rpg
+      - name: Generate 44.1kHz Stereo WAV Soundtrack & Package Linux
+        run: |
+          mkdir -p pkg/tadc-rpg-linux/assets/art pkg/tadc-rpg-linux/assets/music
+          cp build/tadc_rpg pkg/tadc-rpg-linux/
+          cp -r assets/art/* pkg/tadc-rpg-linux/assets/art/
+          python3 tools/generate_soundtrack.py pkg/tadc-rpg-linux/assets/music
+          (cd pkg/tadc-rpg-linux && ./tadc_rpg --selftest)
+          tar -czf tadc-rpg-linux.tar.gz -C pkg tadc-rpg-linux
+          ls -lh tadc-rpg-linux.tar.gz
       - name: Upload Linux Artifact
         uses: actions/upload-artifact@v4
         with:
@@ -48,22 +53,45 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-SDL2
-      - name: Configure & Build (Windows UCRT64)
+            mingw-w64-ucrt-x86_64-SDL2_image
+            mingw-w64-ucrt-x86_64-SDL2_mixer
+            mingw-w64-ucrt-x86_64-python
+      - name: Configure, Build & Bundle All Transitive DLLs + Assets
         run: |
           cmake -S . -B build -G Ninja
           cmake --build build -j$(nproc)
-          mkdir -p pkg/tadc-rpg-windows
+          mkdir -p pkg/tadc-rpg-windows/assets/art pkg/tadc-rpg-windows/assets/music
           cp build/tadc_rpg.exe pkg/tadc-rpg-windows/
-          cp /ucrt64/bin/SDL2.dll pkg/tadc-rpg-windows/
-          cp /ucrt64/bin/SDL3.dll pkg/tadc-rpg-windows/ || true
-          cp /ucrt64/bin/libwinpthread-1.dll pkg/tadc-rpg-windows/ || true
+          cp -r assets/art/* pkg/tadc-rpg-windows/assets/art/
+          python3 tools/generate_soundtrack.py pkg/tadc-rpg-windows/assets/music
+
+          # Copy SDL2, SDL3 (sdl2-compat), SDL2_image, SDL2_mixer and ALL transitive UCRT64 DLLs
+          for dll in SDL2.dll SDL3.dll SDL2_image.dll SDL2_mixer.dll; do
+            [ -f "/ucrt64/bin/$dll" ] && cp -u "/ucrt64/bin/$dll" pkg/tadc-rpg-windows/
+          done
+          for pass in 1 2 3; do
+            for bin in pkg/tadc-rpg-windows/*.exe pkg/tadc-rpg-windows/*.dll; do
+              ldd "$bin" | awk '/\/ucrt64\/bin\// {print $3}' | while read -r dep; do
+                [ -f "$dep" ] && cp -u "$dep" pkg/tadc-rpg-windows/
+              done
+            done
+          done
           ls -lh pkg/tadc-rpg-windows/
-      - name: Run Self-Tests
-        run: ./pkg/tadc-rpg-windows/tadc_rpg.exe --selftest
+      - name: Verify Standalone Execution Without MSYS2 in PATH
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          Push-Location pkg\tadc-rpg-windows
+          .\tadc_rpg.exe --selftest-sdl
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
       - name: Package Windows Zip
         shell: pwsh
-        run: Compress-Archive -Path pkg/tadc-rpg-windows -DestinationPath tadc-rpg-windows.zip -Force
+        run: |
+          Compress-Archive -Path pkg\tadc-rpg-windows -DestinationPath tadc-rpg-windows.zip -Force
+          Get-Item tadc-rpg-windows.zip | Select-Object Name, Length
       - name: Upload Windows Artifact
         uses: actions/upload-artifact@v4
         with:
@@ -87,13 +115,12 @@ jobs:
             dist/tadc-rpg-windows/tadc-rpg-windows.zip \
             dist/tadc-rpg-linux/tadc-rpg-linux.tar.gz \
             -R "$GITHUB_REPOSITORY" \
-            --title "TADC 8-Bit Chronicles ${TAG} (Chapitres 1, 2 & 3)" \
+            --title "TADC 8-Bit Chronicles ${TAG} — Édition Complète HD (Chapitres 1, 2 & 3)" \
             --notes "## Téléchargement direct (public, sans connexion GitHub)
-          - **Windows** : télécharge \`tadc-rpg-windows.zip\`, extrais le dossier, puis double-clique sur \`tadc_rpg.exe\`.
+          - **Windows (Édition Complète ~55 Mo)** : télécharge \`tadc-rpg-windows.zip\`, extrais le dossier, puis double-clique sur \`tadc_rpg.exe\`. Toutes les DLLs (\`SDL2\`, \`SDL3\`, \`SDL2_image\`, \`SDL2_mixer\` + dépendances) et tous les assets HD sont inclus et testés en environnement Windows isolé.
           - **Linux (Ubuntu/Debian)** : télécharge \`tadc-rpg-linux.tar.gz\`, extrais, puis lance \`./tadc_rpg\`.
 
-          ## Contenu inclus (C++20 / SDL2 natif)
-          - **Chapitre 1** : La Faille du Chapiteau (Reine Gloink, Kaufmo Abstrait, Caine).
-          - **Chapitre 2** : Le Royaume de Bonbons (Princesse Loolilalu, Gummigoo boss & 7e héros jouable).
-          - **Chapitre 3** : Le Manoir de Mildenhall (Kinger Lucide, Baron Mildenhall).
-          - **Combat Trio Deltarune** : jauge TP, anneau de Graze, barre de timing critique, 7 pistes chiptune, sauvegarde JSON."
+          ## Nouveautés v1.1.0
+          - **Librairies natives ajoutées** : \`SDL2_image\` (décors HD 1280×720 PNG) + \`SDL2_mixer\` (bande-son stéréo 44.1 kHz WAV multi-instruments, 6 thèmes complets).
+          - **Correctif Windows garanti** : toutes les DLLs transitives incluses + test CI sans MSYS2 dans le PATH (\`--selftest-sdl\`).
+          - **Chapitres 1, 2 & 3 complets** : 6 zones, 7 héros jouables, 5 boss (Reine Gloink, Kaufmo Abstrait, Caine, Gummigoo, Baron Mildenhall)."

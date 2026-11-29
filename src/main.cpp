@@ -1,4 +1,5 @@
 #include <SDL2/SDL.h>
+#include <SDL2/SDL_image.h>
 #include <cmath>
 #include <cstdlib>
 #include <ctime>
@@ -36,16 +37,16 @@ void renderTitleScreen(SDL_Renderer* r, const SpriteBank& sprites, float t) {
   SDL_SetRenderDrawColor(r, 12, 7, 24, 255);
   SDL_RenderClear(r);
 
-  for (int x = 0; x < kLogicalW; x += 64) {
-    bool red = ((x / 64) % 2) == 0;
-    SDL_SetRenderDrawColor(r, red ? 68 : 42, red ? 14 : 26, red ? 30 : 62, 255);
-    SDL_Rect stripe{x, 0, 64, kLogicalH};
-    SDL_RenderFillRect(r, &stripe);
-  }
+  // HD pixel-art Circus Tent backdrop loaded via SDL2_image
+  sprites.drawBackdrop(r, BackdropId::TitleCircus, kLogicalW, kLogicalH, 215);
+  SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+  SDL_SetRenderDrawColor(r, 10, 5, 20, 110);
+  SDL_Rect shade{0, 0, kLogicalW, kLogicalH};
+  SDL_RenderFillRect(r, &shade);
 
   Font::drawTextCentered(r, "THE AMAZING DIGITAL CIRCUS", kLogicalW / 2, 34, 3,
                          {255, 209, 102, 255});
-  Font::drawTextCentered(r, "CHAPITRE 1 : LA FAILLE DU CHAPITEAU", kLogicalW / 2,
+  Font::drawTextCentered(r, "8-BIT CHRONICLES : CHAPITRES 1-3", kLogicalW / 2,
                          68, 2, {255, 93, 143, 255});
 
   const SpriteId cast[] = {SpriteId::Pomni,  SpriteId::Jax,    SpriteId::Ragatha,
@@ -138,6 +139,20 @@ int main(int argc, char* argv[]) {
   for (int i = 1; i < argc; ++i) {
     std::string arg = argv[i];
     if (arg == "--selftest") return runSelfTest();
+    if (arg == "--selftest-sdl") {
+      if (SDL_Init(SDL_INIT_VIDEO) != 0) {
+        std::cerr << "FAIL SDL_Init: " << SDL_GetError() << "\n";
+        return 1;
+      }
+      if ((IMG_Init(IMG_INIT_PNG) & IMG_INIT_PNG) == 0) {
+        std::cerr << "FAIL IMG_Init: " << IMG_GetError() << "\n";
+        SDL_Quit();
+        return 1;
+      }
+      IMG_Quit();
+      SDL_Quit();
+      return runSelfTest();
+    }
     if (arg == "--capture" && i + 1 < argc) captureDir = argv[++i];
   }
 
