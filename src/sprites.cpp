@@ -1,0 +1,369 @@
+#include "sprites.hpp"
+#include <cmath>
+#include <cstdlib>
+#include <vector>
+
+namespace {
+
+struct SpriteDef {
+  SpriteId id;
+  std::unordered_map<char, SDL_Color> palette;
+  std::vector<std::string> rows;
+};
+
+SDL_Texture* bakeSprite(SDL_Renderer* r, const SpriteDef& def, int& outW,
+                        int& outH) {
+  outH = static_cast<int>(def.rows.size());
+  outW = outH > 0 ? static_cast<int>(def.rows[0].size()) : 0;
+  SDL_Surface* surf = SDL_CreateRGBSurfaceWithFormat(
+      0, outW, outH, 32, SDL_PIXELFORMAT_RGBA32);
+  if (!surf) return nullptr;
+
+  SDL_LockSurface(surf);
+  auto* pixels = static_cast<Uint32*>(surf->pixels);
+  for (int y = 0; y < outH; ++y) {
+    for (int x = 0; x < outW; ++x) {
+      char ch = def.rows[y][x];
+      auto it = def.palette.find(ch);
+      if (it == def.palette.end() || it->second.a == 0) {
+        pixels[y * outW + x] = SDL_MapRGBA(surf->format, 0, 0, 0, 0);
+      } else {
+        SDL_Color c = it->second;
+        pixels[y * outW + x] = SDL_MapRGBA(surf->format, c.r, c.g, c.b, c.a);
+      }
+    }
+  }
+  SDL_UnlockSurface(surf);
+
+  SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
+  SDL_Texture* tex = SDL_CreateTextureFromSurface(r, surf);
+  SDL_FreeSurface(surf);
+  if (tex) SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+  return tex;
+}
+
+}  // namespace
+
+SpriteBank::~SpriteBank() { shutdown(); }
+
+void SpriteBank::init(SDL_Renderer* renderer) {
+  const SDL_Color K = {18, 12, 28, 255};
+  const SDL_Color W = {255, 248, 240, 255};
+  const SDL_Color Y = {255, 209, 102, 255};
+
+  std::vector<SpriteDef> defs = {
+      {SpriteId::Pomni,
+       {{'k', K},
+        {'r', {230, 57, 70, 255}},
+        {'b', {42, 111, 219, 255}},
+        {'y', Y},
+        {'w', W},
+        {'h', {74, 44, 42, 255}},
+        {'c', {255, 143, 163, 255}}},
+       {"..yy........yy..",
+        ".krrk..kk..kbbk.",
+        ".krrkkrbbkkbbk..",
+        "..kkrbbbbbbkk...",
+        "...khhwwwwhhk...",
+        "..khhwkwwkwhhk..",
+        "..khwcrwwrcwhk..",
+        "...kwwkwwkwwk...",
+        "....krrrrbbk....",
+        "...krrryybbbk...",
+        "..kwwkrbbkwwk...",
+        "..kwwkrrrrwwk...",
+        "....kbbkkrrk....",
+        "....kbbkkrrk....",
+        "...krrk..kbbk...",
+        "...kkkk..kkkk..."}},
+      {SpriteId::Jax,
+       {{'k', K},
+        {'p', {157, 107, 206, 255}},
+        {'l', {197, 163, 235, 255}},
+        {'o', {232, 93, 117, 255}},
+        {'y', Y},
+        {'w', W}},
+       {"...kk......kk...",
+        "..kpk......kpk..",
+        "..kplk....klpk..",
+        "..kplk....klpk..",
+        "...kppkkkkppk...",
+        "...kppppppppk...",
+        "..kppyyppyyppk..",
+        "..kppkyppykppk..",
+        "...kpyyyyyypk...",
+        "....kkppppkk....",
+        "...kooykkyook...",
+        "..kppkoooookppk.",
+        "..kwwkoooookwwk.",
+        "....kppkkppk....",
+        "....kppkkppk....",
+        "...kkkk..kkkk..."}},
+      {SpriteId::Ragatha,
+       {{'k', K},
+        {'r', {214, 69, 65, 255}},
+        {'s', {242, 211, 177, 255}},
+        {'d', {91, 155, 213, 255}},
+        {'b', {43, 84, 126, 255}},
+        {'w', W},
+        {'p', {244, 162, 97, 255}}},
+       {"....kkkkkkkk....",
+        "..kkrrrrrrrrkk..",
+        ".krrrrrbbbrrrrk.",
+        ".krrksssssskrrk.",
+        ".krrkswssksrrrk.",
+        ".krrkssssssrrrk.",
+        "..krrkskkskrrk..",
+        "...kksssssskk...",
+        "....kddddddk....",
+        "...kddpdddddk...",
+        "..ksskddddkssk..",
+        "..kssddddddssk..",
+        "...kddddddddk...",
+        "...kbbbbbbbbk...",
+        "....kssk.kssk...",
+        "....kkkk.kkkk..."}},
+      {SpriteId::Kinger,
+       {{'k', K},
+        {'i', {244, 235, 208, 255}},
+        {'s', {213, 199, 163, 255}},
+        {'w', W},
+        {'p', {106, 62, 143, 255}},
+        {'f', {233, 216, 166, 255}}},
+       {"......kkkk......",
+        "......kiik......",
+        "....kkiiiiik....",
+        "......kiik......",
+        ".....kiiiik.....",
+        "....kiwwwwik....",
+        "....kiwkwkik....",
+        "....kiiiiisk....",
+        ".....kiissk.....",
+        "...kkffffffkk...",
+        "..kppppppppppk..",
+        "..kppppppppppk..",
+        "..kppppppppppk..",
+        "..kppppppppppk..",
+        "..kppppppppppk..",
+        "..kkkkkkkkkkkk.."}},
+      {SpriteId::Gangle,
+       {{'k', K},
+        {'w', W},
+        {'r', {230, 57, 70, 255}},
+        {'b', {100, 181, 246, 255}}},
+       {".....kkkkkk.....",
+        "....kwwwwwwk....",
+        "...kwwkwwkwwk...",
+        "...kwwbwwbwwk...",
+        "...kwwwkkwwwk...",
+        "....kwwwwwwk....",
+        ".....krrrrk.....",
+        "....krk..krk....",
+        "...krk.kk.krk...",
+        "....kkrkkrkk....",
+        ".....krrrrk.....",
+        "....krk..krk....",
+        "...krk....krk...",
+        "....kk....kk....",
+        "................",
+        "................"}},
+      {SpriteId::Zooble,
+       {{'k', K},
+        {'p', {240, 128, 170, 255}},
+        {'t', {46, 196, 182, 255}},
+        {'y', Y},
+        {'o', {255, 159, 28, 255}},
+        {'w', W}},
+       {"...kk......kk...",
+        "..kttk....kppk..",
+        "...kppkkkkppk...",
+        "..kppwkpkwkppk..",
+        "..kppppppppppk..",
+        "...kkppppppkk...",
+        ".....kyyyyk.....",
+        "...kkyyttyykk...",
+        "..kookyttykook..",
+        "...kk.kttk.kk...",
+        ".....kppook.....",
+        "....kpp..ook....",
+        "....ktt..yyk....",
+        "....kkk..kkk....",
+        "................",
+        "................"}},
+      {SpriteId::Bubble,
+       {{'k', K},
+        {'c', {180, 238, 255, 255}},
+        {'w', W},
+        {'b', {110, 195, 235, 255}}},
+       {".....kkkkkk.....",
+        "...kkccwwcckk...",
+        "..kccwwccccbck..",
+        ".kccwcccccccbck.",
+        ".kcckcccccckcck.",
+        ".kcckcccccckcck.",
+        ".kcccccccccbcck.",
+        ".kcckwwwwwkcbck.",
+        "..kcckwwwkcbck..",
+        "...kkbbbbbbkk...",
+        ".....kkkkkk.....",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"}},
+      {SpriteId::Caine,
+       {{'k', K},
+        {'h', {30, 27, 46, 255}},
+        {'r', {217, 4, 41, 255}},
+        {'w', W},
+        {'g', {255, 93, 143, 255}},
+        {'b', {58, 134, 255, 255}},
+        {'e', {46, 196, 182, 255}},
+        {'y', Y}},
+       {"....kkkkkkkk....",
+        "....khhhhhhk....",
+        "....krrrrrrk....",
+        "..kkkkkkkkkkkk..",
+        "...kggggggggk...",
+        "..kggwkwkwkggk..",
+        "..kgwwbwwweggk..",
+        "..kgwwwwwwwwgk..",
+        "...kggggggggk...",
+        "....kwwkkwwk....",
+        "...krrryyrrrk...",
+        "..krrkrrrrkrrk..",
+        "..kwwkrrrrkwwk..",
+        "....khhkkhhk....",
+        "....khhkkhhk....",
+        "...kkkk..kkkk..."}},
+      {SpriteId::GloinkQueen,
+       {{'k', K},
+        {'g', {198, 92, 165, 255}},
+        {'l', {242, 148, 206, 255}},
+        {'d', {132, 48, 114, 255}},
+        {'y', Y},
+        {'w', W},
+        {'c', {58, 134, 255, 255}}},
+       {"....ky.ky.yk....",
+        "....kyyyyyyk....",
+        "...kkggggggkk...",
+        "..kggllllllggk..",
+        ".kggllwwwwllggk.",
+        ".kgglwkwwkwlggk.",
+        ".kggllwwwwllggk.",
+        ".kggglkwwklgggk.",
+        "kggggggggggggggk",
+        "kggddggggggddggk",
+        "kggdgggccgggdggk",
+        "kggggggggggggggk",
+        ".kddggggggggddk.",
+        "..kddddddddddk..",
+        "...kkkkkkkkkk...",
+        "................"}},
+      {SpriteId::KaufmoAbstract,
+       {{'k', {8, 4, 14, 255}},
+        {'v', {44, 14, 68, 255}},
+        {'c', {0, 245, 212, 255}},
+        {'m', {255, 42, 133, 255}},
+        {'y', {255, 234, 0, 255}},
+        {'w', W}},
+       {"..kk...kk...kk..",
+        ".kvk..kvvk..kvk.",
+        "..kvwkkvvkkwvk..",
+        ".kvkkckvvkmkkvk.",
+        "kvvvkkvvvvkkvvvk",
+        "kvkykvvvvvkykvvk",
+        "kvvvvkcmcvkvvvvk",
+        ".kvvvvkkkkvvvvk.",
+        "kvkckvvvvvvkckvk",
+        "kvvvvkmvvymvvvvk",
+        "kvvkykvvvvkvkvvk",
+        ".kvvvvkvvvkvvvk.",
+        "..kvvkkvvkkvvk..",
+        ".kvk..kvvk..kvk.",
+        ".kk...kvvk...kk.",
+        "......kkkk......"}},
+      {SpriteId::SaveStar,
+       {{'k', K}, {'y', {255, 232, 76, 255}}, {'w', W}},
+       {".....k.....",
+        "....kyk....",
+        "....kyk....",
+        "..kkwywkk..",
+        ".kyywwwyyk.",
+        "..kkwywkk..",
+        "....kyk....",
+        "....kyk....",
+        ".....k....."}},
+      {SpriteId::Heart,
+       {{'r', {255, 36, 78, 255}}, {'h', {255, 160, 180, 255}}},
+       {".rr...rr.",
+        "rhrr.rrrr",
+        "rhhrrrrrr",
+        "rrrrrrrrr",
+        ".rrrrrrr.",
+        "..rrrrr..",
+        "...rrr...",
+        "....r....",
+        "........."}},
+  };
+
+  for (const auto& def : defs) {
+    Entry e;
+    e.tex = bakeSprite(renderer, def, e.w, e.h);
+    textures_[static_cast<int>(def.id)] = e;
+  }
+}
+
+void SpriteBank::shutdown() {
+  for (auto& [_, e] : textures_) {
+    if (e.tex) SDL_DestroyTexture(e.tex);
+  }
+  textures_.clear();
+}
+
+void SpriteBank::draw(SDL_Renderer* r, SpriteId id, int x, int y, int scale,
+                      bool flipX, bool shadow, float bobOffset) const {
+  auto it = textures_.find(static_cast<int>(id));
+  if (it == textures_.end() || !it->second.tex) return;
+  const Entry& e = it->second;
+  int w = e.w * scale;
+  int h = e.h * scale;
+
+  if (shadow) {
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(r, 8, 4, 16, 130);
+    SDL_Rect sh{x + scale * 2, y + h - scale * 2, w - scale * 4, scale * 3};
+    SDL_RenderFillRect(r, &sh);
+  }
+
+  SDL_Rect dst{x, static_cast<int>(y + bobOffset), w, h};
+  SDL_RenderCopyEx(r, e.tex, nullptr, &dst, 0.0, nullptr,
+                   flipX ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+}
+
+void SpriteBank::drawGlitched(SDL_Renderer* r, SpriteId id, int x, int y,
+                              int scale, float time, float intensity) const {
+  auto it = textures_.find(static_cast<int>(id));
+  if (it == textures_.end() || !it->second.tex) return;
+  const Entry& e = it->second;
+  int w = e.w * scale;
+  int h = e.h * scale;
+
+  int jitter = static_cast<int>(std::sin(time * 27.0f) * 3.0f * intensity);
+  // Cyan ghost channel
+  SDL_SetTextureColorMod(e.tex, 0, 245, 212);
+  SDL_SetTextureAlphaMod(e.tex, 150);
+  SDL_Rect leftDst{x - 3 - jitter, y, w, h};
+  SDL_RenderCopy(r, e.tex, nullptr, &leftDst);
+
+  // Magenta ghost channel
+  SDL_SetTextureColorMod(e.tex, 255, 42, 133);
+  SDL_Rect rightDst{x + 3 + jitter, y, w, h};
+  SDL_RenderCopy(r, e.tex, nullptr, &rightDst);
+
+  // Restore full sprite
+  SDL_SetTextureColorMod(e.tex, 255, 255, 255);
+  SDL_SetTextureAlphaMod(e.tex, 255);
+  SDL_Rect mainDst{x, y, w, h};
+  SDL_RenderCopy(r, e.tex, nullptr, &mainDst);
+}

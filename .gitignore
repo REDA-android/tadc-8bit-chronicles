@@ -1,0 +1,7 @@
+build/
+screenshots/
+savegame.json
+*.bmp
+*.o
+*.exe
+.DS_Store
