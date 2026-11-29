@@ -25,10 +25,11 @@ jobs:
           cmake --build build -j$(nproc)
       - name: Generate 44.1kHz Stereo WAV Soundtrack & Package Linux
         run: |
-          mkdir -p pkg/tadc-rpg-linux/assets/art pkg/tadc-rpg-linux/assets/sprites pkg/tadc-rpg-linux/assets/music
+          mkdir -p pkg/tadc-rpg-linux/assets/art pkg/tadc-rpg-linux/assets/sprites pkg/tadc-rpg-linux/assets/tiles pkg/tadc-rpg-linux/assets/music
           cp build/tadc_rpg pkg/tadc-rpg-linux/
           cp -r assets/art/* pkg/tadc-rpg-linux/assets/art/
           cp -r assets/sprites/* pkg/tadc-rpg-linux/assets/sprites/
+          cp -r assets/tiles/* pkg/tadc-rpg-linux/assets/tiles/
           python3 tools/generate_soundtrack.py pkg/tadc-rpg-linux/assets/music
           (cd pkg/tadc-rpg-linux && ./tadc_rpg --selftest)
           tar -czf tadc-rpg-linux.tar.gz -C pkg tadc-rpg-linux
@@ -63,10 +64,11 @@ jobs:
         run: |
           cmake -S . -B build -G Ninja
           cmake --build build -j$(nproc)
-          mkdir -p pkg/tadc-rpg-windows/assets/art pkg/tadc-rpg-windows/assets/sprites pkg/tadc-rpg-windows/assets/music
+          mkdir -p pkg/tadc-rpg-windows/assets/art pkg/tadc-rpg-windows/assets/sprites pkg/tadc-rpg-windows/assets/tiles pkg/tadc-rpg-windows/assets/music
           cp build/tadc_rpg.exe pkg/tadc-rpg-windows/
           cp -r assets/art/* pkg/tadc-rpg-windows/assets/art/
           cp -r assets/sprites/* pkg/tadc-rpg-windows/assets/sprites/
+          cp -r assets/tiles/* pkg/tadc-rpg-windows/assets/tiles/
           python3 tools/generate_soundtrack.py pkg/tadc-rpg-windows/assets/music
 
           # Copy SDL2, SDL3 (sdl2-compat), SDL2_image, SDL2_mixer and ALL transitive UCRT64 DLLs

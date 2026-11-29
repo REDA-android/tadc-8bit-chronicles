@@ -25,7 +25,8 @@ enum class BossId {
   Caine = 3,
   Gummigoo = 4,
   GhostBaron = 5,
-  ManagerGangle = 6
+  ManagerGangle = 6,
+  GloinkMob = 7
 };
 
 struct Npc {
@@ -41,6 +42,24 @@ struct Npc {
   bool glitched = false;
 };
 
+struct Chest {
+  std::string id;
+  float x, y;
+  bool opened = false;
+  std::string rewardText;
+  bool givesPopcorn = true;
+};
+
+struct RoamingEnemy {
+  float x, y;
+  float homeX, homeY;
+  float vx = 0.0f, vy = 0.0f;
+  SpriteId sprite = SpriteId::GloinkEnemy;
+  bool alerted = false;
+  bool defeated = false;
+  float patrolPhase = 0.0f;
+};
+
 struct Portal {
   float x, y, w, h;
   ZoneId targetZone;
@@ -52,20 +71,24 @@ struct Portal {
 
 class World {
  public:
-  static constexpr int kMapW = 960;
-  static constexpr int kMapH = 640;
+  static constexpr int kTileSize = 32;
+  static constexpr int kCols = 30;
+  static constexpr int kRows = 20;
+  static constexpr int kMapW = kCols * kTileSize;  // 960
+  static constexpr int kMapH = kRows * kTileSize;  // 640
 
   void init(PartyState& party);
   void loadZone(ZoneId zone, float spawnX, float spawnY, PartyState& party,
                 ChiptuneAudio& audio);
 
   void update(float dt, const Uint8* keys, PartyState& party,
-              ParticleSystem& particles, ChiptuneAudio& audio);
+              ParticleSystem& particles, ChiptuneAudio& audio,
+              BossId& outEncounterBoss);
   void render(SDL_Renderer* r, const SpriteBank& sprites,
               const PartyState& party, const ParticleSystem& particles,
               int viewW, int viewH) const;
 
-  const Npc* findNearbyNpc(float range = 58.0f) const;
+  const Npc* findNearbyNpc(float range = 52.0f) const;
   bool isDialogueOpen() const { return !dialogueLines_.empty(); }
   bool isTeamMenuOpen() const { return teamMenuOpen_; }
   bool isPauseMenuOpen() const { return pauseMenuOpen_; }
@@ -78,25 +101,35 @@ class World {
   void startCustomDialogue(const std::string& speaker, SpriteId portrait,
                            float pitch, const std::vector<std::string>& lines,
                            BossId bossAfter = BossId::None);
+  void clearActiveEnemyCooldown() { encounterCooldown_ = 2.0f; }
 
-  float playerX = 468.0f;
-  float playerY = 410.0f;
+  float playerX = 464.0f;
+  float playerY = 400.0f;
   bool playerFlipX = false;
   int playerDir = 0;  // 0=down, 1=up, 2=left, 3=right
   float walkAnim = 0.0f;
+  bool isDashing = false;
   float camX = 0.0f;
   float camY = 0.0f;
   float time = 0.0f;
 
  private:
+  void buildTilemap(ZoneId zone, const PartyState& party);
+  bool isTileSolid(int tx, int ty) const;
+  bool canStandAt(float x, float y) const;
   void renderZoneDecor(SDL_Renderer* r, const SpriteBank& sprites, int cx,
                        int cy, const PartyState& party) const;
   void renderLightingAndVignette(SDL_Renderer* r, int cx, int cy, int viewW,
                                  int viewH) const;
 
   ZoneId zone_ = ZoneId::CircusTent;
+  int tileMap_[kRows][kCols]{};
+  bool solidMap_[kRows][kCols]{};
   std::vector<Npc> npcs_;
+  std::vector<Chest> chests_;
+  std::vector<RoamingEnemy> enemies_;
   std::vector<Portal> portals_;
+  float encounterCooldown_ = 0.0f;
 
   // Trail history for Deltarune-style party followers
   struct TrailPoint {
