@@ -17,7 +17,7 @@ constexpr int kLogicalW = 640;
 constexpr int kLogicalH = 360;
 constexpr int kWindowW = 1280;
 constexpr int kWindowH = 720;
-const char* kSavePath = "/home/antigravity/tadc-native-rpg/savegame.json";
+const char* kSavePath = "savegame.json";
 
 enum class ScreenMode { Title, IntroCutscene, Overworld, Battle, EndingCutscene };
 
@@ -110,7 +110,7 @@ int runSelfTest() {
   p.flags.hallwayPuzzleSolved = true;
   p.flags.gloinkDefeated = true;
   p.flags.currentZone = 2;
-  const std::string tmpSave = "/tmp/tadc_selftest_save.json";
+  const std::string tmpSave = "tadc_selftest_save.json";
   if (!p.saveJson(tmpSave)) {
     std::cerr << "FAIL: saveJson failed\n";
     return 1;
@@ -120,6 +120,7 @@ int runSelfTest() {
     std::cerr << "FAIL: loadJson failed\n";
     return 1;
   }
+  std::remove(tmpSave.c_str());
   if (!p2.flags.hallwayPuzzleSolved || !p2.flags.gloinkDefeated ||
       p2.flags.currentZone != 2 || p2.active(1).id != p.active(1).id) {
     std::cerr << "FAIL: JSON roundtrip mismatch\n";
