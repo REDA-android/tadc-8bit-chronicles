@@ -29,6 +29,12 @@ void Battle::start(BossId boss, PartyState& party, ChiptuneAudio& audio) {
     enemyMaxHp_ = 260;
     message_ = "* LA REALITE SE FRACTURE ! KAUFMO ABSTRAIT SURGIT DU NEANT !";
     audio.setTrack(MusicTrack::KaufmoBoss);
+  } else if (boss == BossId::Gummigoo) {
+    bossName_ = "GUMMIGOO (CH.2 BANDIT DU SIROP)";
+    bossSprite_ = SpriteId::Gummigoo;
+    enemyMaxHp_ = 210;
+    message_ = "* GUMMIGOO AJUSTE SON CHAPEAU DE COWBOY ! LE DUEL DU CANYON COMMENCE !";
+    audio.setTrack(MusicTrack::CandyBoss);
   } else {
     bossName_ = "CAINE (BOSS SECRET)";
     bossSprite_ = SpriteId::Caine;
@@ -134,6 +140,9 @@ void Battle::resolveQueuedActions(PartyState& party, ChiptuneAudio& audio,
         } else if (h.id == HeroId::Zooble) {
           totalDmg += 22;
           slowBullets_ = true;
+        } else if (h.id == HeroId::Gummigoo) {
+          totalDmg += 24;
+          mercyGain += 22;
         }
       }
     } else if (act == HeroAction::ItemPopcorn && party.flags.popcornCount > 0) {
@@ -249,6 +258,21 @@ void Battle::startDodgeWave() {
       b.size = 7.0f;
       const SDL_Color kCols[3] = {{0, 245, 212, 255}, {255, 42, 133, 255}, {255, 234, 0, 255}};
       b.color = kCols[i % 3];
+      b.bounces = true;
+      bullets_.push_back(b);
+    }
+  } else if (boss_ == BossId::Gummigoo) {
+    // Gummigoo: gummy candy drops & western lasso crossfire
+    const SDL_Color cCols[3] = {{72, 202, 114, 255}, {255, 224, 92, 255}, {255, 148, 194, 255}};
+    for (int i = 0; i < 14; ++i) {
+      bool left = (i % 2 == 0);
+      Bullet b;
+      b.x = left ? (kBoxX + 6.0f) : (kBoxX + kBoxW - 12.0f);
+      b.y = kBoxY + 10.0f + static_cast<float>((i * 17) % (kBoxH - 20));
+      b.vx = (left ? 80.0f : -80.0f) * spdMult;
+      b.vy = ((i % 3) - 1) * 30.0f * spdMult;
+      b.size = 8.0f;
+      b.color = cCols[i % 3];
       b.bounces = true;
       bullets_.push_back(b);
     }

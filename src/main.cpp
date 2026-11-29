@@ -228,6 +228,24 @@ int main(int argc, char* argv[]) {
     SDL_RenderPresent(renderer);
     saveScreenshot(renderer, captureDir + "/06_trio_battle_caine.bmp");
 
+    // 7. Chapitre 2: Candy Kingdom Canyon with Princess Loolilalu & Gummigoo
+    world.loadZone(ZoneId::CandyKingdom, 480.0f, 320.0f, party, audio);
+    for (int i = 0; i < 40; ++i) world.update(0.016f, emptyKeys, party, particles, audio);
+    world.render(renderer, sprites, party, particles, kLogicalW, kLogicalH);
+    SDL_RenderPresent(renderer);
+    saveScreenshot(renderer, captureDir + "/07_candy_kingdom.bmp");
+
+    // 8. Chapitre 2: Deltarune Trio Battle vs Gummigoo
+    battle.start(BossId::Gummigoo, party, audio);
+    battle.forceDodgePreview();
+    for (int i = 0; i < 18; ++i) {
+      battle.update(0.016f, emptyKeys, party, audio, particles);
+      particles.update(0.016f);
+    }
+    battle.render(renderer, sprites, party, particles, kLogicalW, kLogicalH);
+    SDL_RenderPresent(renderer);
+    saveScreenshot(renderer, captureDir + "/08_trio_battle_gummigoo.bmp");
+
     sprites.shutdown();
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
@@ -323,6 +341,9 @@ int main(int argc, char* argv[]) {
             continue;
           } else if (battle.bossId() == BossId::Caine) {
             party.flags.caineDefeated = true;
+          } else if (battle.bossId() == BossId::Gummigoo) {
+            party.flags.candyDefeated = true;
+            party.flags.candySpared = battle.wasSpared();
           }
         }
         party.healAll();

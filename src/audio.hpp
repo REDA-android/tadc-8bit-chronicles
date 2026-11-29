@@ -4,7 +4,7 @@
 #include <mutex>
 #include <vector>
 
-enum class MusicTrack { None, Title, Overworld, Hallway, Boss, KaufmoBoss };
+enum class MusicTrack { None, Title, Overworld, Hallway, Boss, KaufmoBoss, CandyBoss };
 
 struct SfxVoice {
   float freq;

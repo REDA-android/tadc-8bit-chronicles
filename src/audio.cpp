@@ -128,6 +128,16 @@ void ChiptuneAudio::mix(float* out, int frames) {
       leadArr = kKaufmoLead;
       bassArr = kKaufmoBass;
       stepDur = 0.105;
+    } else if (tr == MusicTrack::CandyBoss) {
+      static constexpr float kCandyLead[16] = {
+          587.33f, 739.99f, 880.00f, 739.99f, 659.25f, 783.99f, 987.77f, 783.99f,
+          587.33f, 880.00f, 987.77f, 1174.66f, 987.77f, 880.00f, 739.99f, 659.25f};
+      static constexpr float kCandyBass[16] = {
+          146.83f, 220.00f, 146.83f, 220.00f, 164.81f, 246.94f, 164.81f, 246.94f,
+          146.83f, 220.00f, 196.00f, 293.66f, 146.83f, 220.00f, 146.83f, 196.00f};
+      leadArr = kCandyLead;
+      bassArr = kCandyBass;
+      stepDur = 0.135;
     }
 
     if (leadArr && bassArr) {
