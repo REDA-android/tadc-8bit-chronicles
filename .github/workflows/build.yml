@@ -48,6 +48,7 @@ jobs:
           cmake -S . -B build -G Ninja
           cmake --build build -j$(nproc)
           cp /ucrt64/bin/SDL2.dll build/
+          cp /ucrt64/bin/libwinpthread-1.dll build/ || true
       - name: Run Self-Tests
         run: ./build/tadc_rpg.exe --selftest
       - name: Upload Windows Binary + SDL2.dll
@@ -57,3 +58,4 @@ jobs:
           path: |
             build/tadc_rpg.exe
             build/SDL2.dll
+            build/libwinpthread-1.dll

@@ -20,3 +20,6 @@ add_executable(tadc_rpg
 target_include_directories(tadc_rpg PRIVATE ${SDL2_INCLUDE_DIRS} src)
 target_link_libraries(tadc_rpg PRIVATE ${SDL2_LIBRARIES} m)
 target_compile_options(tadc_rpg PRIVATE -O2 -Wall -Wextra)
+if(MINGW)
+  target_link_options(tadc_rpg PRIVATE -static-libgcc -static-libstdc++)
+endif()
