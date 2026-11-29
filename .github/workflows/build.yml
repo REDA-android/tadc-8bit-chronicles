@@ -84,6 +84,7 @@ jobs:
           gh release create "$TAG" \
             dist/tadc-rpg-windows/tadc-rpg-windows.zip \
             dist/tadc-rpg-linux/tadc-rpg-linux.tar.gz \
+            -R "$GITHUB_REPOSITORY" \
             --title "TADC 8-Bit Chronicles ${TAG} (Chapitres 1, 2 & 3)" \
             --notes "## Téléchargement direct (public, sans connexion GitHub)
           - **Windows** : télécharge \`tadc-rpg-windows.zip\`, extrais le dossier, puis double-clique sur \`tadc_rpg.exe\`.
