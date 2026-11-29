@@ -5,7 +5,7 @@
 #include <vector>
 #include "sprites.hpp"
 
-enum class HeroId { Pomni = 0, Jax, Ragatha, Kinger, Gangle, Zooble, Count };
+enum class HeroId { Pomni = 0, Jax, Ragatha, Kinger, Gangle, Zooble, Gummigoo, Count };
 
 struct Hero {
   HeroId id;
@@ -31,7 +31,9 @@ struct StoryFlags {
   bool kaufmoDefeated = false;
   bool kaufmoSpared = false;
   bool caineDefeated = false;
-  int currentZone = 0;  // 0=CircusTent, 1=Hallway, 2=GloinkLair, 3=AbstractRift
+  bool candyDefeated = false;
+  bool candySpared = false;
+  int currentZone = 0;  // 0=CircusTent, 1=Hallway, 2=GloinkLair, 3=AbstractRift, 4=CandyKingdom
   int popcornCount = 3;
   int pieCount = 2;
 };

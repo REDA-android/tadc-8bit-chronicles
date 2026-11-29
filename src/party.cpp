@@ -36,6 +36,11 @@ void PartyState::reset() {
       "DEGATS + RALENTIT LES TIRS", 25, SpriteId::Zooble,
       {46, 196, 182, 255}, 105, 105, 13, 11, false};
 
+  roster_[static_cast<int>(HeroId::Gummigoo)] = {
+      HeroId::Gummigoo, "GUMMIGOO", "BANDIT", "LASSO SIROP",
+      "DEGATS + +22% PAIX", 30, SpriteId::Gummigoo,
+      {72, 202, 114, 255}, 115, 115, 14, 10, false};
+
   activeSlots_ = {HeroId::Pomni, HeroId::Jax, HeroId::Ragatha};
   flags = StoryFlags{};
 }
@@ -80,6 +85,8 @@ bool PartyState::saveJson(const std::string& path) const {
   out << "  \"kaufmoDefeated\": " << (flags.kaufmoDefeated ? 1 : 0) << ",\n";
   out << "  \"kaufmoSpared\": " << (flags.kaufmoSpared ? 1 : 0) << ",\n";
   out << "  \"caineDefeated\": " << (flags.caineDefeated ? 1 : 0) << ",\n";
+  out << "  \"candyDefeated\": " << (flags.candyDefeated ? 1 : 0) << ",\n";
+  out << "  \"candySpared\": " << (flags.candySpared ? 1 : 0) << ",\n";
   out << "  \"popcornCount\": " << flags.popcornCount << ",\n";
   out << "  \"pieCount\": " << flags.pieCount << ",\n";
   out << "  \"slot1\": " << static_cast<int>(activeSlots_[1]) << ",\n";
@@ -110,7 +117,7 @@ bool PartyState::loadJson(const std::string& path) {
   ss << in.rdbuf();
   std::string data = ss.str();
 
-  flags.currentZone = std::clamp(extractInt(data, "currentZone", 0), 0, 3);
+  flags.currentZone = std::clamp(extractInt(data, "currentZone", 0), 0, 4);
   flags.introSeen = extractInt(data, "introSeen", 0) != 0;
   flags.hallwayPuzzleSolved = extractInt(data, "hallwayPuzzleSolved", 0) != 0;
   flags.gloinkDefeated = extractInt(data, "gloinkDefeated", 0) != 0;
@@ -118,6 +125,8 @@ bool PartyState::loadJson(const std::string& path) {
   flags.kaufmoDefeated = extractInt(data, "kaufmoDefeated", 0) != 0;
   flags.kaufmoSpared = extractInt(data, "kaufmoSpared", 0) != 0;
   flags.caineDefeated = extractInt(data, "caineDefeated", 0) != 0;
+  flags.candyDefeated = extractInt(data, "candyDefeated", 0) != 0;
+  flags.candySpared = extractInt(data, "candySpared", 0) != 0;
   flags.popcornCount = std::max(0, extractInt(data, "popcornCount", 3));
   flags.pieCount = std::max(0, extractInt(data, "pieCount", 2));
 

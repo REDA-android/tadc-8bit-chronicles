@@ -111,6 +111,8 @@ void World::loadZone(ZoneId zone, float spawnX, float spawnY, PartyState& party,
     portals_ = {
         {860.0f, 270.0f, 52.0f, 100.0f, ZoneId::Hallway, 95.0f, 320.0f,
          "COULOIR ->", false, false},
+        {32.0f, 270.0f, 48.0f, 100.0f, ZoneId::CandyKingdom, 810.0f, 320.0f,
+         "<- CH.2 BONBONS", false, false},
     };
   } else if (zone_ == ZoneId::Hallway) {
     audio.setTrack(MusicTrack::Hallway);
@@ -207,6 +209,40 @@ void World::loadZone(ZoneId zone, float spawnX, float spawnY, PartyState& party,
     portals_ = {
         {32.0f, 270.0f, 44.0f, 100.0f, ZoneId::GloinkLair, 810.0f, 320.0f,
          "<- ANTRE", false, false},
+    };
+  } else if (zone_ == ZoneId::CandyKingdom) {
+    audio.setTrack(MusicTrack::Overworld);
+    npcs_ = {
+        {"loolilalu",
+         "PR. LOOLILALU",
+         SpriteId::Loolilalu,
+         640.0f,
+         220.0f,
+         590.0f,
+         {"* BIENVENUE AU ROYAUME DU CANYON DE BONBONS, CHERS HEROS !",
+          "* LES BANDITS DU SIROP MENES PAR GUMMIGOO ONT VOLE NOTRE CAMION DE SIROP D'ERABLE !",
+          "* VOUS LE TROUVEREZ A L'OUEST DU CANYON... MAIS SOYEZ GENTILS AVEC LUI."},
+         BossId::None,
+         false,
+         false,
+         false},
+        {"gummigoo",
+         "GUMMIGOO",
+         SpriteId::Gummigoo,
+         310.0f,
+         310.0f,
+         315.0f,
+         {"* OH LA ! PAS UN PAS DE PLUS, LES GENS DU CIRQUE !",
+          "* CE SIROP D'ERABLE APPARTIENT A MON VILLAGE !",
+          "* POMNI: 'ATTENDS GUMMIGOO... ON PEUT DISCUTER !' — EN GARDE !"},
+         BossId::Gummigoo,
+         false,
+         false,
+         false},
+    };
+    portals_ = {
+        {868.0f, 270.0f, 48.0f, 100.0f, ZoneId::CircusTent, 105.0f, 320.0f,
+         "CHAPITEAU ->", false, false},
     };
   }
 
@@ -525,6 +561,36 @@ void World::renderZoneDecor(SDL_Renderer* r, int cx, int cy,
     SDL_RenderDrawLine(r, 120 - cx, 120 - cy, 820 - cx, 500 - cy);
     SDL_SetRenderDrawColor(r, 255, 42, 133, 160);
     SDL_RenderDrawLine(r, 820 - cx, 140 - cy, 120 - cx, 490 - cy);
+  } else if (zone_ == ZoneId::CandyKingdom) {
+    // Pastel caramel canyon checkered ground
+    for (int y = 96; y < kMapH - 32; y += 32) {
+      for (int x = 48; x < kMapW - 48; x += 32) {
+        bool alt = (((x / 32) + (y / 32)) % 2) == 0;
+        SDL_SetRenderDrawColor(r, alt ? 228 : 244, alt ? 164 : 186, alt ? 124 : 148, 255);
+        SDL_Rect tile{x - cx, y - cy, 32, 32};
+        SDL_RenderFillRect(r, &tile);
+      }
+    }
+    // Pink frosting horizon wall
+    SDL_SetRenderDrawColor(r, 255, 148, 194, 255);
+    SDL_Rect wall{0 - cx, 0 - cy, kMapW, 96};
+    SDL_RenderFillRect(r, &wall);
+    // Golden maple syrup river strip
+    SDL_SetRenderDrawColor(r, 238, 155, 32, 255);
+    SDL_Rect river{420 - cx, 96 - cy, 84, kMapH - 128};
+    SDL_RenderFillRect(r, &river);
+    // Candy-cane pillars
+    for (int i = 0; i < 6; ++i) {
+      int px = 140 + i * 145;
+      SDL_SetRenderDrawColor(r, 255, 250, 245, 255);
+      SDL_Rect cane{px - cx, 118 - cy, 14, 52};
+      SDL_RenderFillRect(r, &cane);
+      SDL_SetRenderDrawColor(r, 230, 57, 70, 255);
+      SDL_Rect s1{px - cx, 126 - cy, 14, 8};
+      SDL_Rect s2{px - cx, 144 - cy, 14, 8};
+      SDL_RenderFillRect(r, &s1);
+      SDL_RenderFillRect(r, &s2);
+    }
   }
 
   // Portals
@@ -560,6 +626,10 @@ void World::renderLightingAndVignette(SDL_Renderer* r, int cx, int cy,
     SDL_SetRenderDrawColor(r, 120, 20, 180, 28);
     SDL_Rect aura{480 - cx, 190 - cy, 160, 160};
     SDL_RenderFillRect(r, &aura);
+  } else if (zone_ == ZoneId::CandyKingdom) {
+    SDL_SetRenderDrawColor(r, 255, 200, 120, 24);
+    SDL_Rect sun{0, 0, viewW, 90};
+    SDL_RenderFillRect(r, &sun);
   }
 
   // Subtle HD-2D cinematic vignette frame
@@ -651,10 +721,11 @@ void World::render(SDL_Renderer* r, const SpriteBank& sprites,
   }
 
   // Top HUD Bar
-  const char* zoneNames[4] = {"ACTE I : CHAPITEAU PRINCIPAL",
+  const char* zoneNames[5] = {"ACTE I : CHAPITEAU PRINCIPAL",
                               "ACTE II : COULOIR DES CHAMBRES",
                               "ACTE III : ANTRE DES GLOINKS",
-                              "ACTE IV : FAILLE DE KAUFMO"};
+                              "ACTE IV : FAILLE DE KAUFMO",
+                              "CHAPITRE 2 : ROYAUME DE BONBONS"};
   SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
   SDL_SetRenderDrawColor(r, 8, 6, 18, 220);
   SDL_Rect hud{8, 8, viewW - 16, 22};

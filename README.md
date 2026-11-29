@@ -2,12 +2,12 @@
 
 Un RPG natif en **C++20 + SDL2** inspiré de *The Amazing Digital Circus*, des animations 8-bit de **Gatekid3**, et du système de combat Trio de *Deltarune* (**Kristal**).
 
-## Fonctionnalités (Chapitre 1 : « La Faille du Chapiteau »)
-- **4 zones connectées (HD-2D)** : Chapiteau Principal, Couloir des Chambres (énigme des 3 dalles), Antre des Gloinks, Faille de Kaufmo Abstrait.
-- **Équipe Trio Deltarune** : Pomni + Jax + Ragatha par défaut, échange libre avec Kinger, Gangle et Zooble au Chapiteau (`[T]`).
-- **3 Boss uniques** : Reine Gloink (Mini-Boss), Kaufmo Abstrait (Boss Final avec effets de glitch chromatique), et Caine (Boss Secret).
+## Fonctionnalités
+- **Chapitre 1 : « La Faille du Chapiteau »** — 4 zones connectées (Chapiteau Principal, Couloir des Chambres, Antre des Gloinks, Faille de Kaufmo Abstrait) + 3 boss (**Reine Gloink**, **Kaufmo Abstrait**, **Caine**).
+- **Chapitre 2 : « Le Royaume de Bonbons »** — Zone Canyon du Sirop (portail ouest du Chapiteau) avec **Princesse Loolilalu**, boss **Gummigoo** (musique Western-Candy dédiée), et **Gummigoo** jouable comme 7e héros (*Lasso Sirop*).
+- **Équipe Trio Deltarune** : Pomni + Jax + Ragatha par défaut, échange libre avec Kinger, Gangle, Zooble et Gummigoo au Chapiteau (`[T]`).
 - **Combat Trio** : 3 cartes UI, jauge TP (0–100%), anneau de Graze, barre de timing critique, compétences uniques et option Pacifiste (`EPARGNER`).
-- **Audio chiptune temps réel** : synthétiseur SDL2 multi-voix intégré (5 pistes + SFX).
+- **Audio chiptune temps réel** : synthétiseur SDL2 multi-voix intégré (6 pistes + SFX).
 - **Sauvegarde locale JSON** (`savegame.json`).
 
 ## Compilation & Lancement (Linux / Ubuntu)

@@ -9,8 +9,14 @@
 #include "party.hpp"
 #include "sprites.hpp"
 
-enum class ZoneId { CircusTent = 0, Hallway = 1, GloinkLair = 2, AbstractRift = 3 };
-enum class BossId { None = 0, GloinkQueen = 1, KaufmoAbstract = 2, Caine = 3 };
+enum class ZoneId {
+  CircusTent = 0,
+  Hallway = 1,
+  GloinkLair = 2,
+  AbstractRift = 3,
+  CandyKingdom = 4
+};
+enum class BossId { None = 0, GloinkQueen = 1, KaufmoAbstract = 2, Caine = 3, Gummigoo = 4 };
 
 struct Npc {
   std::string id;
