@@ -35,6 +35,12 @@ void Battle::start(BossId boss, PartyState& party, ChiptuneAudio& audio) {
     enemyMaxHp_ = 210;
     message_ = "* GUMMIGOO AJUSTE SON CHAPEAU DE COWBOY ! LE DUEL DU CANYON COMMENCE !";
     audio.setTrack(MusicTrack::CandyBoss);
+  } else if (boss == BossId::GhostBaron) {
+    bossName_ = "BARON MILDENHALL (CH.3 SPECTRE)";
+    bossSprite_ = SpriteId::GhostBaron;
+    enemyMaxHp_ = 240;
+    message_ = "* UN FRISSON GLACIAL TRAVERSE LE MANOIR ! LE BARON MILDENHALL APPARAIT !";
+    audio.setTrack(MusicTrack::ManorBoss);
   } else {
     bossName_ = "CAINE (BOSS SECRET)";
     bossSprite_ = SpriteId::Caine;
@@ -273,6 +279,21 @@ void Battle::startDodgeWave() {
       b.vy = ((i % 3) - 1) * 30.0f * spdMult;
       b.size = 8.0f;
       b.color = cCols[i % 3];
+      b.bounces = true;
+      bullets_.push_back(b);
+    }
+  } else if (boss_ == BossId::GhostBaron) {
+    // Baron Mildenhall: spectral cyan & violet ghost wisps spiraling inward
+    const SDL_Color gCols[2] = {{120, 238, 255, 255}, {170, 110, 255, 255}};
+    for (int i = 0; i < 14; ++i) {
+      float ang = (i / 14.0f) * 6.283185f + pattern * 0.5f;
+      Bullet b;
+      b.x = kBoxX + kBoxW * 0.5f + std::cos(ang) * 96.0f;
+      b.y = kBoxY + kBoxH * 0.5f + std::sin(ang) * 50.0f;
+      b.vx = (-std::cos(ang) * 56.0f - std::sin(ang) * 18.0f) * spdMult;
+      b.vy = (-std::sin(ang) * 56.0f + std::cos(ang) * 18.0f) * spdMult;
+      b.size = 8.0f;
+      b.color = gCols[i % 2];
       b.bounces = true;
       bullets_.push_back(b);
     }

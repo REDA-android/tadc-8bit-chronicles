@@ -113,6 +113,8 @@ void World::loadZone(ZoneId zone, float spawnX, float spawnY, PartyState& party,
          "COULOIR ->", false, false},
         {32.0f, 270.0f, 48.0f, 100.0f, ZoneId::CandyKingdom, 810.0f, 320.0f,
          "<- CH.2 BONBONS", false, false},
+        {424.0f, 556.0f, 120.0f, 44.0f, ZoneId::MildenhallManor, 468.0f, 480.0f,
+         "CH.3 MANOIR v", false, false},
     };
   } else if (zone_ == ZoneId::Hallway) {
     audio.setTrack(MusicTrack::Hallway);
@@ -243,6 +245,39 @@ void World::loadZone(ZoneId zone, float spawnX, float spawnY, PartyState& party,
     portals_ = {
         {868.0f, 270.0f, 48.0f, 100.0f, ZoneId::CircusTent, 105.0f, 320.0f,
          "CHAPITEAU ->", false, false},
+    };
+  } else if (zone_ == ZoneId::MildenhallManor) {
+    audio.setTrack(MusicTrack::Hallway);
+    npcs_ = {
+        {"kinger_lucid",
+         "KINGER (LUCIDE)",
+         SpriteId::Kinger,
+         320.0f,
+         330.0f,
+         225.0f,
+         {"* DANS LE NOIR, MES SOUVENIRS REVIENNENT CLAIREMENT, POMNI...",
+          "* N'AIE PAS PEUR DE CE MANOIR. MEME DANS L'OBSCURITE, ON N'EST JAMAIS SEUL.",
+          "* LE BARON MILDENHALL NOUS ATTEND AU NORD. MON BOUCLIER TE PROTEGERA !"},
+         BossId::None,
+         false,
+         false,
+         false},
+        {"ghost_baron",
+         "BARON MILDENHALL",
+         SpriteId::GhostBaron,
+         468.0f,
+         185.0f,
+         195.0f,
+         {"* QUI OSE TROUBLER LE REPOS ETERNEL DU MANOIR MILDENHALL ?!",
+          "* KINGER: 'ON VEUT JUSTE SORTIR D'ICI, BARON !' — EN GARDE, SPECTRE !"},
+         BossId::GhostBaron,
+         false,
+         false,
+         true},
+    };
+    portals_ = {
+        {424.0f, 556.0f, 120.0f, 44.0f, ZoneId::CircusTent, 468.0f, 495.0f,
+         "^ CHAPITEAU", false, false},
     };
   }
 
@@ -591,6 +626,36 @@ void World::renderZoneDecor(SDL_Renderer* r, int cx, int cy,
       SDL_RenderFillRect(r, &s1);
       SDL_RenderFillRect(r, &s2);
     }
+  } else if (zone_ == ZoneId::MildenhallManor) {
+    // Dark Victorian floorboards
+    for (int y = 96; y < kMapH - 32; y += 32) {
+      for (int x = 48; x < kMapW - 48; x += 32) {
+        bool alt = (((x / 32) + (y / 32)) % 2) == 0;
+        SDL_SetRenderDrawColor(r, alt ? 24 : 32, alt ? 18 : 22, alt ? 30 : 40, 255);
+        SDL_Rect tile{x - cx, y - cy, 32, 32};
+        SDL_RenderFillRect(r, &tile);
+      }
+    }
+    // Haunted wallpaper & antique portraits
+    SDL_SetRenderDrawColor(r, 38, 20, 44, 255);
+    SDL_Rect wall{0 - cx, 0 - cy, kMapW, 96};
+    SDL_RenderFillRect(r, &wall);
+    // Deep crimson Victorian carpet
+    SDL_SetRenderDrawColor(r, 108, 18, 34, 255);
+    SDL_Rect rug{416 - cx, 130 - cy, 136, 410};
+    SDL_RenderFillRect(r, &rug);
+    // Flickering golden candelabras
+    const int cxPos[4] = {240, 380, 580, 720};
+    for (int i = 0; i < 4; ++i) {
+      int fx = cxPos[i];
+      SDL_SetRenderDrawColor(r, 180, 140, 60, 255);
+      SDL_Rect base{fx - cx, 145 - cy, 10, 24};
+      SDL_RenderFillRect(r, &base);
+      int flick = static_cast<int>(std::sin(time * 14.0f + i * 2.0f) * 2.0f);
+      SDL_SetRenderDrawColor(r, 255, 224, 102, 255);
+      SDL_Rect flame{fx + 1 - cx, 137 + flick - cy, 8, 8};
+      SDL_RenderFillRect(r, &flame);
+    }
   }
 
   // Portals
@@ -630,6 +695,14 @@ void World::renderLightingAndVignette(SDL_Renderer* r, int cx, int cy,
     SDL_SetRenderDrawColor(r, 255, 200, 120, 24);
     SDL_Rect sun{0, 0, viewW, 90};
     SDL_RenderFillRect(r, &sun);
+  } else if (zone_ == ZoneId::MildenhallManor) {
+    // Spectral cyan glow around Baron + warm candelabra halos
+    SDL_SetRenderDrawColor(r, 80, 210, 255, 28);
+    SDL_Rect ghostGlow{418 - cx, 145 - cy, 130, 110};
+    SDL_RenderFillRect(r, &ghostGlow);
+    SDL_SetRenderDrawColor(r, 255, 200, 90, 22);
+    SDL_Rect kingerLantern{280 - cx, 290 - cy, 110, 110};
+    SDL_RenderFillRect(r, &kingerLantern);
   }
 
   // Subtle HD-2D cinematic vignette frame
@@ -721,11 +794,12 @@ void World::render(SDL_Renderer* r, const SpriteBank& sprites,
   }
 
   // Top HUD Bar
-  const char* zoneNames[5] = {"ACTE I : CHAPITEAU PRINCIPAL",
+  const char* zoneNames[6] = {"ACTE I : CHAPITEAU PRINCIPAL",
                               "ACTE II : COULOIR DES CHAMBRES",
                               "ACTE III : ANTRE DES GLOINKS",
                               "ACTE IV : FAILLE DE KAUFMO",
-                              "CHAPITRE 2 : ROYAUME DE BONBONS"};
+                              "CHAPITRE 2 : ROYAUME DE BONBONS",
+                              "CHAPITRE 3 : MANOIR MILDENHALL"};
   SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
   SDL_SetRenderDrawColor(r, 8, 6, 18, 220);
   SDL_Rect hud{8, 8, viewW - 16, 22};
